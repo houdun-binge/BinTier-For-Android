@@ -642,7 +642,13 @@ fun ServersScreen(modifier: Modifier) {
                                 .padding(start = 14.dp)
                                 .weight(1f),
                         ) {
-                            Text(srv.uri, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(
+                                srv.uri,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
                             if (srv.note.isNotBlank()) {
                                 Text(srv.note, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             }
