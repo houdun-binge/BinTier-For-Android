@@ -16,7 +16,9 @@ param(
     [string]$Message = "docs: 同步 wiki",
     [int]$ImageWidth = 300,
     # Gitee 的 wiki 不托管仓库里的图片，只能用主仓库的 raw 地址
-    [string]$GiteeRawBase = "https://gitee.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots"
+    [string]$GiteeRawBase = "https://gitee.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots",
+    # GitHub wiki 对相对路径的重写不稳（会指到 /wiki/images/...），同样用主仓库 raw
+    [string]$GithubRawBase = "https://raw.githubusercontent.com/houdun-binge/BinTier-For-Android/master/docs/screenshots"
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,16 +27,16 @@ foreach ($p in @($GithubWiki, $GiteeWiki)) {
 }
 $src = if ($Source) { $Source } else { $GithubWiki }
 
-function Convert-ToGithubHtml([string]$text, [int]$width) {
-    [regex]::Replace($text, '!\[([^\]]*)\]\((images/[^)]+)\)', "<img src=`"`$2`" width=`"$width`" alt=`"`$1`">")
-}
-
-function Convert-ToGiteeMarkdown([string]$text, [string]$rawBase) {
-    [regex]::Replace(
-        $text,
-        '<img src="images/([^"]+)"[^>]*alt="([^"]*)"[^>]*>',
-        ('![$2](' + $rawBase + '/$1)')
-    )
+# GitHub wiki 只重写 Markdown 的相对图片路径，裸 HTML 的 <img> 不会被处理，
+# 所以两边统一用 Markdown；图片尺寸靠 320px 的源文件本身控制。
+function Convert-Markdown([string]$text, [string]$rawBase) {
+    # 先把历史遗留的 <img> 和已注入的绝对地址都还原成相对路径，再按目标替换，
+    # 这样来回转换不会串。
+    $t = [regex]::Replace($text, '<img src="images/([^"]+)"[^>]*alt="([^"]*)"[^>]*>', '![$2](images/$1)')
+    $t = $t -replace 'https://raw\.githubusercontent\.com/houdun-binge/BinTier-For-Android/master/docs/screenshots/', 'images/'
+    $t = $t -replace 'https://gitee\.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots/', 'images/'
+    if ([string]::IsNullOrEmpty($rawBase)) { return $t }
+    [regex]::Replace($t, '!\[([^\]]*)\]\(images/([^)]+)\)', ('![$1](' + $rawBase + '/$2)'))
 }
 
 # Windows PowerShell 5.1 的 Get-Content/Set-Content 默认按 ANSI 读写，中文会变乱码。
@@ -78,7 +80,8 @@ function Sync-Wiki([string]$dir, [scriptblock]$transform) {
 
 # GitHub：源目录本身就是 HTML 写法，只补齐格式（幂等）
 Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
-    $text = Convert-ToGithubHtml (Read-Utf8 $_.FullName) $ImageWidth
+    # GitHub 用 wiki 自身的相对路径（渲染器会重写成 wiki/images/...）
+    $text = Convert-Markdown (Read-Utf8 $_.FullName) ""
     Write-Utf8 $_.FullName $text
 }
 Push-Location $GithubWiki
@@ -92,7 +95,7 @@ Pop-Location
 
 # Gitee：从 GitHub 版本转成 Markdown 图片
 Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
-    $text = Convert-ToGiteeMarkdown (Read-Utf8 $_.FullName) $GiteeRawBase
+    $text = Convert-Markdown (Read-Utf8 $_.FullName) $GiteeRawBase
     # Gitee 的首页叫「首页.md」，GitHub 叫 Home.md，同内容不同名
     $name = if ($_.Name -eq "Home.md") { "首页.md" } else { $_.Name }
     Write-Utf8 (Join-Path $GiteeWiki $name) $text
