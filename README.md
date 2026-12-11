@@ -4,6 +4,18 @@
 
 桌面端在 [houdun-binge/bintier](https://github.com/houdun-binge/bintier)，两个项目共用同一套网络配置与 `bin://` 邀请链接，可以互相导入。
 
+## 下载安装
+
+| 版本 | 安装包 | 适用 |
+| --- | --- | --- |
+| v0.1.0 | [BinTier-Android-0.1.0.apk](https://github.com/houdun-binge/BinTier-For-Android/releases/download/v0.1.0/BinTier-Android-0.1.0.apk) | arm64，Android 8.0 及以上 |
+
+下载后允许「安装未知来源应用」即可安装，装上就能用，不需要电脑配合。
+
+签名指纹 SHA-256：`71da310236e59452d5a9eebe98c9ce62d6ffac7a15cff2bfae59b6dceb8db77e`
+
+> 现阶段没有上架任何应用商店，升级需要手动下载新版本。
+
 ## 界面
 
 | | | |
