@@ -187,6 +187,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+
+        // 文档截图用：塞一批假数据，方便拍有内容的界面
+        if (intent?.getStringExtra("seed") == "1") {
+            if (AppStore.services(this).isEmpty()) {
+                AppStore.addService(this, "路由器管理", "http://10.0.0.1", "", "http")
+                AppStore.addService(this, "开发机 SSH", "10.0.0.5:22", "", "ssh")
+            }
+            if (AppStore.servers(this).isEmpty()) {
+                AppStore.addServer(this, "tcp://example.com:80", "示例中继")
+            }
+            if (AppStore.members(this).isEmpty()) {
+                AppStore.addMember(this, "张三", "家人")
+                AppStore.addMember(this, "李四", "同事")
+            }
+            refreshConfig()
+        }
     }
 
     private fun handleIncoming(intent: Intent?) {
