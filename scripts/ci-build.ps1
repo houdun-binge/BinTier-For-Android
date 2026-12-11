@@ -58,6 +58,11 @@ $kcp = Join-Path $work "kcp-sys"
 Fetch-Repo "https://github.com/EasyTier/EasyTier.git" $et $EasyTierRef
 Fetch-Repo "https://github.com/EasyTier/kcp-sys.git" $kcp $KcpRef
 
+# EasyTier 自带 rust-toolchain.toml，会切到它 pin 的版本；那个版本没有 android 目标。
+# 用环境变量顶掉，并明确装一次目标，避免 rustup 各版本行为差异。
+$env:RUSTUP_TOOLCHAIN = "stable"
+rustup target add aarch64-linux-android
+
 if (-not (Select-String -Path (Join-Path $kcp "build.rs") -Pattern "ANDROID_NDK_HOME" -Quiet)) {
     Write-Host "==> 应用 kcp-sys 的 Android sysroot 补丁"
     git -C $kcp apply (Join-Path $root "patches\kcp-sys-android-sysroot.patch")
@@ -72,8 +77,10 @@ if (-not (Select-String -Path $etToml -Pattern "kcp-sys-patched" -Quiet)) {
 Push-Location $et
 Write-Host "==> 交叉编译 easytier-ffi"
 cargo ndk -t arm64-v8a build --release -p easytier-ffi
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "easytier-ffi 编译失败" }
 Write-Host "==> 交叉编译 easytier-android-jni"
 cargo ndk -t arm64-v8a build --release -p easytier-android-jni
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "easytier-android-jni 编译失败" }
 Pop-Location
 
 $abi = Join-Path $root "app\src\main\jniLibs\arm64-v8a"
