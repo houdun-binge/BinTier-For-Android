@@ -155,6 +155,15 @@ class MainActivity : ComponentActivity() {
     /** 仅 debug 包：adb 可以直接落到某个页面看布局。必须在 refreshConfig 之后调用。 */
     private fun applyDebugIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG) return
+        val hasTab = intent?.getStringExtra("tab") != null
+        val hasScreen = intent?.getStringExtra("screen") != null
+        if (!hasTab && !hasScreen) return
+        // 先把所有覆盖层清掉，避免上一次调试留下的状态叠在上面
+        EtState.showDetail = false
+        EtState.showPerApp = false
+        EtState.showNewNetwork = false
+        EtState.showEdit = false
+        EtState.showShareQr = false
         intent?.getStringExtra("tab")?.let { name ->
             Tab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { EtState.tab = it }
         }
