@@ -14,11 +14,11 @@ param(
     [string]$GiteeWiki = "D:\dev\BinTier-For-Android-gitee.wiki",
     [string]$Source = "",
     [string]$Message = "docs: 同步 wiki",
-    [int]$ImageWidth = 300,
+    [int]$ImageWidth = 240,
     # Gitee 的 wiki 不托管仓库里的图片，只能用主仓库的 raw 地址
     [string]$GiteeRawBase = "https://gitee.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots",
-    # GitHub wiki 对相对路径的重写不稳（会指到 /wiki/images/...），同样用主仓库 raw
-    [string]$GithubRawBase = "https://raw.githubusercontent.com/houdun-binge/BinTier-For-Android/master/docs/screenshots"
+    # GitHub wiki 里相对路径不可控尺寸，改用 HTML img + 主仓库 raw 地址
+    [string]$GithubRawBase = "https://github.com/houdun-binge/BinTier-For-Android/raw/master/docs/screenshots"
 )
 
 $ErrorActionPreference = "Stop"
@@ -80,8 +80,13 @@ function Sync-Wiki([string]$dir, [scriptblock]$transform) {
 
 # GitHub：源目录本身就是 HTML 写法，只补齐格式（幂等）
 Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
-    # GitHub 用 wiki 自身的相对路径（渲染器会重写成 wiki/images/...）
+    # GitHub：Markdown 转成带 width 的 HTML img，尺寸可控
     $text = Convert-Markdown (Read-Utf8 $_.FullName) ""
+    $text = [regex]::Replace(
+        $text,
+        '!\[([^\]]*)\]\(images/([^)]+)\)',
+        ('<img src="' + $GithubRawBase + '/$2" width="' + $ImageWidth + '" alt="$1">')
+    )
     Write-Utf8 $_.FullName $text
 }
 Push-Location $GithubWiki
