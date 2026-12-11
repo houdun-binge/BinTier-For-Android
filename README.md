@@ -6,17 +6,11 @@
 
 ## 界面
 
-| 引导 | 首页 | 网络 |
+| | | |
 | --- | --- | --- |
 | ![引导](docs/screenshots/android-onboarding.png) | ![首页](docs/screenshots/android-home.png) | ![网络](docs/screenshots/android-networks.png) |
-
-| 新建实例 | 编辑实例 | 邀请二维码 |
-| --- | --- | --- |
-| ![新建](docs/screenshots/android-new-instance.png) | ![编辑](docs/screenshots/android-edit.png) | ![二维码](docs/screenshots/android-qr.png) |
-
-| 设置 | 桌面端分享 |
-| --- | --- |
-| ![设置](docs/screenshots/android-settings.png) | ![桌面分享](docs/screenshots/desktop-share-qr.png) |
+| ![新建实例](docs/screenshots/android-new-instance.png) | ![编辑实例](docs/screenshots/android-edit.png) | ![邀请二维码](docs/screenshots/android-qr.png) |
+| ![服务](docs/screenshots/android-services.png) | ![服务器](docs/screenshots/android-servers.png) | ![设置](docs/screenshots/android-settings.png) |
 
 ## 能做什么
 
