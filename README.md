@@ -6,11 +6,14 @@
 
 ## 下载安装
 
-| 版本 | 安装包 | 适用 |
-| --- | --- | --- |
-| v0.1.0 | [BinTier-Android-0.1.0.apk](https://github.com/houdun-binge/BinTier-For-Android/releases/download/v0.1.0/BinTier-Android-0.1.0.apk) | arm64，Android 8.0 及以上 |
+| 渠道 | 下载 |
+| --- | --- |
+| GitHub | [BinTier-Android-1.0.0.apk](https://github.com/houdun-binge/BinTier-For-Android/releases/download/v1.0.0/BinTier-Android-1.0.0.apk) |
+| Gitee | [发布页](https://gitee.com/Ru_Liu/BinTier-For-Android/releases) |
 
-下载后允许「安装未知来源应用」即可安装，装上就能用，不需要电脑配合。
+下载后允许「安装未知来源应用」即可安装，装上就能用，不需要电脑配合。arm64，Android 8.0 及以上。
+
+装好之后设置页里有「检查更新」：同时查询 GitHub 与 Gitee 的发布，取版本更高的那条，带安装包的优先，然后直接在应用内下载并拉起系统安装器。
 
 签名指纹 SHA-256：`71da310236e59452d5a9eebe98c9ce62d6ffac7a15cff2bfae59b6dceb8db77e`
 
