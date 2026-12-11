@@ -1,79 +1,137 @@
-# BinTier Android
+# BinTier For Android
 
-手机直接进组网的客户端。当前处于 **M1**：能导入网络、连接、双向互通、干净断开。
+把手机接进你自己的虚拟内网：和家里的电脑、公司的服务器处在同一个网段，不需要公网 IP，也不经过第三方中转。
 
-## 它和桌面端有什么不同
+桌面端在 [houdun-binge/bintier](https://github.com/houdun-binge/bintier)，两个项目共用同一套网络配置与 `bin://` 邀请链接，可以互相导入。
 
-桌面是「GUI 进程 + 独立内核进程 + 本地 RPC」。Android 上不适用：APK 里执行二进制在 Android 10+ 的
-W^X 限制下很别扭，而 VPN 的 TUN fd 只能由 `VpnService` 交出来。这里是**内核跑在进程内**：
+## 界面
 
+| 引导 | 首页 | 网络 |
+| --- | --- | --- |
+| ![引导](docs/screenshots/android-onboarding.png) | ![首页](docs/screenshots/android-home.png) | ![网络](docs/screenshots/android-networks.png) |
+
+| 新建实例 | 编辑实例 | 邀请二维码 |
+| --- | --- | --- |
+| ![新建](docs/screenshots/android-new-instance.png) | ![编辑](docs/screenshots/android-edit.png) | ![二维码](docs/screenshots/android-qr.png) |
+
+| 设置 | 桌面端分享 |
+| --- | --- |
+| ![设置](docs/screenshots/android-settings.png) | ![桌面分享](docs/screenshots/desktop-share-qr.png) |
+
+## 能做什么
+
+| 功能 | 说明 |
+| --- | --- |
+| 加入已有网络 | 粘贴 `bin://` 邀请链接、扫码，或点聊天里的链接直接拉起 |
+| 扫描二维码 | 应用内扫码（zxing，不依赖 Google 服务）；也可以用系统相机扫 |
+| 新建网络 | 先选场景（加入 / 创建 / 连服务器 / 仅代理），只填这个场景需要的字段 |
+| 编辑实例 | 字段与桌面端一一对应，含高级设置五组（传输、P2P、性能、网络服务、安全模式）|
+| 多网络管理 | 保存多条网络，点按切换；编辑、分享、移除 |
+| 连接详情 | 设备与中继服务器分开列出，带延迟、丢包、隧道类型；流量曲线；内核事件 |
+| 通知栏常驻 | 实时上下行速率，一键断开，不用回 App |
+| 断线重连 | 内核实例消失或系统网络切换时自动重建，带退避重试 |
+| 分应用代理 | 选择哪些 App 走内网，其余照常走运营商网络 |
+| 服务卡 | 记录内网地址并按类型打开（网页 / RDP / SSH / 共享目录），连上后探测可达性 |
+| 服务器地址簿 | 常用中继地址，带可达性与延迟探测 |
+| 成员簿 | 记录成员与角色（管理员 / 家人 / 同事 / 访客）|
+
+## 安装
+
+目前是 **debug 包**，需要手动安装：
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
-Compose UI → VpnService（建 TUN、拿 fd）→ JNI → EasyTier 内核
-```
 
-内核用的是 EasyTier 官方的 `easytier-contrib/easytier-android-jni`：
-`libeasytier_android_jni.so` + `libeasytier_ffi.so`，arm64-v8a。
+小米 / HyperOS 需要在开发者选项里打开「USB 安装」；被拦时可以用
+`adb shell pm install -t /data/local/tmp/app-debug.apk` 绕开部分限制。
+
+正式签名包与 APK 自更新还在路线图上。
+
+## 首次使用
+
+1. 打开 App，看完三屏引导
+2. 让已经在网里的人分享：桌面端点「分享」出二维码，或发一条 `bin://` 链接
+3. 手机点「扫码加入」扫二维码，或「导入网络」粘贴链接
+4. 回到首页点「连接」，首次会弹系统 VPN 授权
+5. 连上后首页有实时速率，进详情页能看到设备和中继
 
 ## 构建
 
-需要的东西（本机都已装在 D 盘，脚本里按环境变量覆盖）：
-
-| 依赖 | 本机位置 |
-| --- | --- |
-| JDK 21 | `D:\dev\jdk21` |
-| Android SDK / NDK 27 | `D:\dev\android-sdk` |
-| Gradle 8.9 | `D:\dev\gradle-8.9` |
-| protoc | `D:\dev\protoc` |
-| libclang（bindgen 用） | `D:\dev\libclang` |
-| cargo-ndk | `D:\dev\cargo-tools\bin` |
-| EasyTier 源码 | `D:\dev\easytier` |
-| WinLibs gcc | `D:\tools\mingw64` |
-
-一条命令：
+本地（Windows，工具链按 `build-apk.ps1` 里的默认路径准备）：
 
 ```powershell
-# 第一次需要先把 .so 编出来；之后改 Kotlin 只跑 gradle 很快
+# 只改 Kotlin/Compose 时
+./build-apk.ps1
+
+# 内核有更新、或第一次构建时（交叉编译两个 .so）
 ./build-apk.ps1 -BuildKernel
 ```
 
-产物：`app/build/outputs/apk/debug/app-debug.apk`
+CI（GitHub Actions，`windows-latest`）：push 到 `master` 会自动拉固定版本的
+EasyTier、交叉编译内核、出 APK，产物在工作流的 Artifacts 里。
 
-安装：`adb install -r app/build/outputs/apk/debug/app-debug.apk`
-（小米/HyperOS 需要打开开发者选项里的「USB 安装」；用 `adb shell pm install` 可以绕开部分拦截）
+### 工具链
 
-## 导入网络
+| 组件 | 说明 |
+| --- | --- |
+| JDK 21 | Gradle 与 AGP 需要 |
+| Android SDK 35 + NDK 27 | `platforms;android-35`、`build-tools;35.0.0`、`ndk;27.2.12479018` |
+| Rust + `aarch64-linux-android` 目标 | 编译内核 |
+| cargo-ndk | 交叉编译驱动 |
+| protoc | protobuf 代码生成 |
+| libclang | bindgen 需要 |
 
-App 里点「导入网络」，粘贴桌面端「分享」生成的 `bin://` 链接（聊天里点链接也会直接拉起），
-或者直接贴 TOML。格式和桌面端一致：`bin://` + base64url(JSON)。
+### 交叉编译踩过的坑
 
-配置存在 SharedPreferences 里，用 **Android Keystore 的 AES-GCM 密钥加密**；密钥不出 Keystore。
-仓库里不放任何真实网络配置或密钥。
+1. **`kcp-sys` 在 Android 目标下缺 NDK sysroot**，bindgen 连 `<stddef.h>` 都找不到。补丁在
+   `patches/kcp-sys-android-sysroot.patch`，脚本会自动应用。
+2. **EasyTier 自带 `rust-toolchain.toml`**，会切到它 pin 的版本，那版没有 android 目标。
+   构建时用 `RUSTUP_TOOLCHAIN=stable` 顶掉。
+3. **配置字段是 `instance_name`，不是 `inst_name`**。写错内核会静默用 `default` 当实例名，
+   表现为「内核起来了但一直等不到地址」。
+4. **`collectNetworkInfos` 的 JSON 是** `{"map": {实例名: {"my_node_info": {"virtual_ipv4": …}}}}`。
+5. **通知权限回调不能调回调用方**，否则权限已授予时会自循环，`startVpn()` 永远执行不到。
+6. **编辑页草稿必须是 Compose 状态**，普通 data class 改了不会触发重组，看起来像「点不动」。
 
-## 交叉编译踩过的坑（改之前先看这里）
+## 结构
 
-1. **本机没有 MSVC。** 必须用 `stable-x86_64-pc-windows-gnu` 工具链，并把 WinLibs 的 `gcc` 放进 PATH，
-   否则 cargo 会去找 `link.exe` 然后失败。`rust-toolchain.toml` 里 pin 的工具链要用 `RUSTUP_TOOLCHAIN`
-   环境变量覆盖。
-2. **`kcp-sys` 在 Android 目标下缺 NDK sysroot。** bindgen 自己不会带 `-isystem`，连 `<stddef.h>`
-   都找不到。补丁在 `patches/kcp-sys-android-sysroot.patch`，脚本会自动检查并应用。
-3. **NDK 里没有 `libclang.dll`。** 用 PyPI 的 `libclang` wheel 解压出来，再把 NDK 的
-   `lib/clang/18/include` 复制到它旁边（`lib/clang/18/include` 相对 dll 目录）。
-4. **配置字段叫 `instance_name`，不是 `inst_name`。** 写错了内核会静默用 `default` 作为实例名，
-   查询永远返回空，表现为「内核起来了但一直等不到地址」。
-5. **`collectNetworkInfos` 的 JSON 是** `{"map": {实例名: {"my_node_info": {"virtual_ipv4": {...}}}}}`，
-   虚拟地址在 `my_node_info.virtual_ipv4.address.addr`（uint32）。
-6. **通知权限回调不能再调回调用方**，否则权限已授予时会自循环，`startVpn()` 永远执行不到。
+```
+app/src/main/java/dev/bintier/android/
+  MainActivity.kt      应用外壳：引导、底部导航、各覆盖层与返回栈
+  Screens.kt           首页 / 网络 / 服务 / 服务器 / 设置
+  DetailScreen.kt      连接详情：流量曲线、设备与中继、事件
+  EditScreen.kt        编辑实例（对齐桌面端字段）
+  NewNetworkScreen.kt  新建实例的场景向导
+  PerAppScreen.kt      分应用代理
+  QrScreen.kt          邀请二维码
+  EasyTierVpnService.kt  VpnService、内核生命周期、断线重连、通知、服务探测
+  InstanceEditor.kt    TOML 解析与渲染
+  Invite.kt            bin:// 链接编解码
+  ConfigStore.kt       多网络配置（Keystore 加密）
+  Secure.kt            加密与本地数据（服务/成员/地址簿）
+  Theme.kt             Google 风格浅色主题
+```
 
-## 已验证（2026-12-11，真机小米 2509FPN0BC / Android 17）
+内核通过 `easytier-contrib/easytier-android-jni` 提供的 JNI 跑在**本进程内**：
+没有独立内核进程，TUN 由 `VpnService` 交出 fd 后交给内核。
 
-- 手机 `10.126.126.193/24` ↔ 桌面 `10.126.126.1/24`，双向 ping 0% 丢包，3-4 ms
-- 桌面 `cli.exe peer` 里能看到 `android` 节点，p2p / tcp tunnel / NAT Symmetric
-- 手机内核 2.7.1 与桌面 2.6.4 互通正常
-- 断开后 `tun0` 释放、服务停止、桌面侧节点消失，无崩溃日志
+## 已知限制
 
-## 下一步
+- 只接管组网网段，不做全局代理；需要全局走代理的应用请用有 TUN 的模式
+- `QUERY_ALL_PACKAGES` 用于分应用代理列应用，上架 Google Play 需单独申请理由
+- 后台存活受厂商省电策略影响，建议在系统设置里把 BinTier 设为「无限制」
+- 内核版本随 APK 走，没有桌面端那种「内核中心」
+- 代理（SOCKS5）模式只监听 `127.0.0.1`，需要应用自己支持设置代理
 
-- 通知里显示流量和断开按钮；异常退出自动重连
-- 网络列表、节点列表、流量曲线
-- 分应用代理（`addAllowedApplication` / `addDisallowedApplication`）
-- 扫码导入（邀请二维码）
+## 路线图
+
+- [ ] 正式签名包 + APK 自更新
+- [ ] 诊断包导出
+- [ ] 开机自连
+- [ ] 成员专属邀请与二维码
+- [ ] 服务与配置的跨端导出
+
+## 许可
+
+Apache-2.0。内嵌的 EasyTier 内核与其依赖遵循各自上游许可证。
