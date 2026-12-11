@@ -17,7 +17,15 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 
 $sdk = $env:ANDROID_SDK_ROOT
 if (-not $sdk) { throw "ANDROID_SDK_ROOT 未设置" }
-$ndk = (Get-ChildItem (Join-Path $sdk "ndk") -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+
+# 固定用 27.2：runner 上可能预装了更新的 NDK，而 CLI 的 30 对这套源码有兼容问题。
+# 本地验证过的就是 27.2，CI 保持一致。
+$pinnedNdk = Join-Path $sdk "ndk\27.2.12479018"
+$ndk = if (Test-Path $pinnedNdk) {
+    $pinnedNdk
+} else {
+    (Get-ChildItem (Join-Path $sdk "ndk") -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+}
 $env:ANDROID_HOME = $sdk
 $env:ANDROID_NDK_HOME = $ndk
 Write-Host "NDK: $ndk"
