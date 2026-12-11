@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -8,18 +10,37 @@ android {
     namespace = "dev.bintier.android"
     compileSdk = 35
 
+    // 签名信息放在仓库外的 keystore.properties（模板见 keystore.properties.example），
+    // CI 里由 Secrets 写出来；没有这个文件时退化成未签名包。
+    val keystoreFile = rootProject.file("keystore.properties")
+    val keystoreProps = Properties().apply {
+        if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) }
+    }
+
     defaultConfig {
         applicationId = "dev.bintier.android"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.0.1-spike"
+        versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
     }
 

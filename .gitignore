@@ -3,6 +3,7 @@
 build/
 app/build/
 local.properties
+keystore.properties
 
 # 交叉编译出的内核库：由 build-apk.ps1 生成
 app/src/main/jniLibs/**/*.so
