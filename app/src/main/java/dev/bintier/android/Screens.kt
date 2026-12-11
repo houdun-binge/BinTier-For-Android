@@ -768,7 +768,24 @@ fun SettingsScreen(modifier: Modifier) {
         Spacer(Modifier.height(24.dp))
         SectionLabel("关于")
         CardSurface {
-            SettingRow("BinTier Android", "M1 开发版", enabled = true)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { EtState.showUpdate = true },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("检查更新", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                    Text(
+                        "当前 v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                }
+                Text("›", fontSize = 20.sp, color = TextSecondary)
+            }
+            HorizontalDivider(color = Divider, modifier = Modifier.padding(vertical = 14.dp))
+            SettingRow("BinTier Android", "手机端组网客户端", enabled = true)
             HorizontalDivider(color = Divider, modifier = Modifier.padding(vertical = 14.dp))
             SettingRow("数据存储", "配置与密钥经 Android Keystore 加密", enabled = true)
         }

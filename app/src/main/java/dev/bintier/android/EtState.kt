@@ -54,6 +54,7 @@ object EtState {
     var showEdit by mutableStateOf(false)
     var editId: String? = null
     var showShareQr by mutableStateOf(false)
+    var showUpdate by mutableStateOf(false)
     var shareLink by mutableStateOf("")
     var shareNetwork by mutableStateOf("")
 
