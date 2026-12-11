@@ -18,12 +18,18 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: android-actions/setup-android@v3
-
+      # 不用 setup-android：它会去装早被移除的 `tools` 包，直接失败。
+      # windows-latest 自带 SDK，这里只补需要的组件。
       - name: Install SDK packages
         shell: pwsh
         run: |
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          $sdk = $env:ANDROID_SDK_ROOT
+          if (-not $sdk) { $sdk = "C:\Android\android-sdk"; "ANDROID_SDK_ROOT=$sdk" | Out-File $env:GITHUB_ENV -Append }
+          "ANDROID_HOME=$sdk" | Out-File $env:GITHUB_ENV -Append
+          $mgr = (Get-ChildItem "$sdk\cmdline-tools\*\bin\sdkmanager.bat" | Select-Object -First 1).FullName
+          Write-Host "sdkmanager: $mgr"
+          1..30 | ForEach-Object { "y" } | & $mgr --sdk_root=$sdk --licenses | Out-Null
+          & $mgr --sdk_root=$sdk "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
 
       - uses: dtolnay/rust-toolchain@stable
         with:

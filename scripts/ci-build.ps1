@@ -28,6 +28,19 @@ if (Test-Path "C:\Program Files\LLVM\bin\libclang.dll") {
     Write-Warning "没找到 libclang.dll，bindgen 可能失败"
 }
 
+# protoc：choco 装完不一定进了当前 PATH，找不到就自己下
+if (-not (Get-Command protoc -ErrorAction SilentlyContinue)) {
+    $protocDir = Join-Path $work "protoc"
+    if (-not (Test-Path (Join-Path $protocDir "bin\protoc.exe"))) {
+        Write-Host "==> 下载 protoc"
+        $zip = Join-Path $work "protoc.zip"
+        Invoke-WebRequest "https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip" -OutFile $zip
+        Expand-Archive $zip -DestinationPath $protocDir -Force
+    }
+    $env:PROTOC = Join-Path $protocDir "bin\protoc.exe"
+    $env:PATH = (Join-Path $protocDir "bin") + ";" + $env:PATH
+}
+
 function Fetch-Repo([string]$url, [string]$dir, [string]$sha) {
     if (Test-Path (Join-Path $dir ".git")) { return }
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
