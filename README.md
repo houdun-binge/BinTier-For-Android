@@ -2,14 +2,11 @@
 
 把手机接进你自己的虚拟内网：和家里的电脑、公司的服务器处在同一个网段，不需要公网 IP，也不经过第三方中转。
 
-桌面端在 [houdun-binge/bintier](https://github.com/houdun-binge/bintier)，两个项目共用同一套网络配置与 `bin://` 邀请链接，可以互相导入。
+桌面端是同名项目 BinTier，两个项目共用同一套网络配置与 `bin://` 邀请链接，可以互相导入。
 
 ## 下载安装
 
-| 渠道 | 下载 |
-| --- | --- |
-| GitHub | [BinTier-Android-1.0.0.apk](https://github.com/houdun-binge/BinTier-For-Android/releases/download/v1.0.0/BinTier-Android-1.0.0.apk) |
-| Gitee | [发布页](https://gitee.com/Ru_Liu/BinTier-For-Android/releases) |
+从本仓库的 [Releases](/releases) 页下载最新 `BinTier-Android-*.apk`。GitHub 与 Gitee 的镜像都会发布同一版本，就近取一个即可。
 
 下载后允许「安装未知来源应用」即可安装，装上就能用，不需要电脑配合。arm64，Android 8.0 及以上。
 
