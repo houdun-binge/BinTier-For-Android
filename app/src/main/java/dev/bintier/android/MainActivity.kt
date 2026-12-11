@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
                         EtState.showNewNetwork -> EtState.showNewNetwork = false
                         EtState.showEdit -> EtState.showEdit = false
                         EtState.showShareQr -> EtState.showShareQr = false
+                        EtState.showUpdate -> EtState.showUpdate = false
                         EtState.tab != Tab.Home -> EtState.tab = Tab.Home
                         else -> finish()
                     }
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
                         containerColor = MaterialTheme.colorScheme.background,
                         bottomBar = {
                             if (!EtState.showPerApp && !EtState.showDetail && !EtState.showNewNetwork &&
-                                !EtState.showEdit && !EtState.showShareQr
+                                !EtState.showEdit && !EtState.showShareQr && !EtState.showUpdate
                             ) BottomBar()
                         },
                     ) { padding ->
@@ -126,6 +127,8 @@ class MainActivity : ComponentActivity() {
                             }
                         } else if (EtState.showShareQr) {
                             ShareQrScreen(androidx.compose.ui.Modifier.padding(padding))
+                        } else if (EtState.showUpdate) {
+                            UpdateScreen(androidx.compose.ui.Modifier.padding(padding))
                         } else {
                             Shell(
                                 modifier = androidx.compose.ui.Modifier.padding(padding),
@@ -171,6 +174,7 @@ class MainActivity : ComponentActivity() {
             "perapp" -> EtState.showPerApp = true
             "detail" -> EtState.showDetail = true
             "new" -> EtState.showNewNetwork = true
+            "update" -> EtState.showUpdate = true
             "edit" -> {
                 EtState.editId = EtState.networks.firstOrNull()?.id
                 EtState.showEdit = EtState.editId != null
