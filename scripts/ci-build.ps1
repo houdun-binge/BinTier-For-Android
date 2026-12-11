@@ -1,0 +1,74 @@
+<#
+  CI 构建脚本（GitHub Actions windows-latest 上跑）。
+
+  做三件事：按固定版本取 EasyTier 与 kcp-sys、交叉编译两个 .so、出 APK。
+  本地开发仍用根目录的 build-apk.ps1（走 D 盘那套工具链）。
+#>
+param(
+    [string]$Task = "assembleDebug",
+    [string]$EasyTierRef = "0897615fc55ae654cd5d368cdcf032f7dea8709a",
+    [string]$KcpRef = "268533568d734ae89dc89603078da3ca522effe1"
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$work = Join-Path $root ".build"
+New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+$sdk = $env:ANDROID_SDK_ROOT
+if (-not $sdk) { throw "ANDROID_SDK_ROOT 未设置" }
+$ndk = (Get-ChildItem (Join-Path $sdk "ndk") -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+$env:ANDROID_HOME = $sdk
+$env:ANDROID_NDK_HOME = $ndk
+Write-Host "NDK: $ndk"
+
+if (Test-Path "C:\Program Files\LLVM\bin\libclang.dll") {
+    $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+} else {
+    Write-Warning "没找到 libclang.dll，bindgen 可能失败"
+}
+
+function Fetch-Repo([string]$url, [string]$dir, [string]$sha) {
+    if (Test-Path (Join-Path $dir ".git")) { return }
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    Push-Location $dir
+    git init -q
+    git remote add origin $url
+    git fetch -q --depth 1 origin $sha
+    git checkout -q FETCH_HEAD
+    Pop-Location
+    Write-Host "fetched $url @ $sha"
+}
+
+$et = Join-Path $work "easytier"
+$kcp = Join-Path $work "kcp-sys"
+Fetch-Repo "https://github.com/EasyTier/EasyTier.git" $et $EasyTierRef
+Fetch-Repo "https://github.com/EasyTier/kcp-sys.git" $kcp $KcpRef
+
+if (-not (Select-String -Path (Join-Path $kcp "build.rs") -Pattern "ANDROID_NDK_HOME" -Quiet)) {
+    Write-Host "==> 应用 kcp-sys 的 Android sysroot 补丁"
+    git -C $kcp apply (Join-Path $root "patches\kcp-sys-android-sysroot.patch")
+}
+
+$etToml = Join-Path $et "Cargo.toml"
+if (-not (Select-String -Path $etToml -Pattern "kcp-sys-patched" -Quiet)) {
+    $path = ($kcp -replace "\\", "/")
+    Add-Content -Path $etToml -Value "`n[patch.`"https://github.com/EasyTier/kcp-sys.git`"]`nkcp-sys = { path = `"$path`" }`n"
+}
+
+Push-Location $et
+Write-Host "==> 交叉编译 easytier-ffi"
+cargo ndk -t arm64-v8a build --release -p easytier-ffi
+Write-Host "==> 交叉编译 easytier-android-jni"
+cargo ndk -t arm64-v8a build --release -p easytier-android-jni
+Pop-Location
+
+$abi = Join-Path $root "app\src\main\jniLibs\arm64-v8a"
+New-Item -ItemType Directory -Force -Path $abi | Out-Null
+Copy-Item (Join-Path $et "target\aarch64-linux-android\release\libeasytier_android_jni.so") $abi -Force
+Copy-Item (Join-Path $et "target\aarch64-linux-android\release\libeasytier_ffi.so") $abi -Force
+
+Push-Location $root
+& ./gradlew.bat $Task --no-daemon
+if ($LASTEXITCODE -ne 0) { throw "gradle $Task 失败" }
+Pop-Location
