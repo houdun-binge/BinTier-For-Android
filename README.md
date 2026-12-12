@@ -126,4 +126,6 @@ CI 在 `windows-latest` 上按固定 commit 拉 EasyTier、应用 kcp-sys 补丁
 
 ## 许可
 
-Apache-2.0。内嵌的 EasyTier 内核与依赖遵循各自上游许可证，详见 [THIRD-PARTY-NOTICES](https://github.com/houdun-binge/bintier/blob/master/THIRD-PARTY-NOTICES.md)。
+本项目以 [Apache-2.0](LICENSE) 许可发布，含显式专利授权条款，可用于商业项目。
+
+分发包中捆绑的第三方组件（EasyTier 内核、ZXing、AndroidX / Compose 等）适用其各自的上游许可证，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
