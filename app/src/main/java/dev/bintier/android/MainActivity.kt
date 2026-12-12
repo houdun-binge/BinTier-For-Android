@@ -160,7 +160,19 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG) return
         val hasTab = intent?.getStringExtra("tab") != null
         val hasScreen = intent?.getStringExtra("screen") != null
-        if (!hasTab && !hasScreen) return
+        val action = intent?.getStringExtra("action")
+        if (!hasTab && !hasScreen && action == null) return
+        // 调试机上 adb input 常被系统收走，这里留一个口子直接走连接/断开逻辑。
+        when (action) {
+            "connect" -> {
+                connectClicked()
+                return
+            }
+            "disconnect" -> {
+                disconnectClicked()
+                return
+            }
+        }
         // 先把所有覆盖层清掉，避免上一次调试留下的状态叠在上面
         EtState.showDetail = false
         EtState.showPerApp = false
