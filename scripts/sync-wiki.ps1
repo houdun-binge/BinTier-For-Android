@@ -64,7 +64,7 @@ if (-not $sameDir) {
         Copy-Item (Join-Path $imgDir "*.png") $dest -Force
     }
 } else {
-    Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
+    Get-ChildItem $GithubWiki -Filter *.md | Where-Object { $_.Name -ne "首页.md" } | ForEach-Object {
         $converted = Convert-Markdown (Read-Utf8 $_.FullName) ""
         $html = [regex]::Replace($converted, '!\[([^\]]*)\]\(images/([^)]+)\)', '<img src="https://gitee.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots/$2" width="240" alt="$1">')
         Write-Utf8 $_.FullName $html
@@ -72,7 +72,7 @@ if (-not $sameDir) {
 }
 Push-Wiki $GithubWiki
 
-Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
+Get-ChildItem $GithubWiki -Filter *.md | Where-Object { $_.Name -ne "首页.md" } | ForEach-Object {
     $name = if ($_.Name -eq "Home.md") { "首页.md" } else { $_.Name }
     Write-Utf8 (Join-Path $GiteeWiki $name) (Convert-Markdown (Read-Utf8 $_.FullName) $GiteeRawBase)
 }
