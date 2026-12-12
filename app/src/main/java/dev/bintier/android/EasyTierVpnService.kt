@@ -25,6 +25,7 @@ class EasyTierVpnService : VpnService() {
     companion object {
         const val ACTION_START = "dev.bintier.android.START"
         const val ACTION_STOP = "dev.bintier.android.STOP"
+        const val ACTION_RESTART = "dev.bintier.android.RESTART"
         private const val CHANNEL_ID = "bintier_vpn"
         private const val NOTI_ID = 1001
         private const val MAX_BACKOFF_MS = 30_000L
@@ -47,16 +48,38 @@ class EasyTierVpnService : VpnService() {
     @Volatile
     private var networkChanged = false
 
+    /** 当前默认网络。onAvailable 在首次就绪时也会回调，只有它真的换了才算“网络变化”。 */
+    @Volatile
+    private var defaultNetwork: Network? = null
+
     private var netCallback: ConnectivityManager.NetworkCallback? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopAll()
-            stopSelf()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopAll()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            // 切网络：先停干净旧实例，再按新配置启动，全部在服务线程上串行完成，
+            // 避免 UI 层定时器与内核 stop 竞争。
+            ACTION_RESTART -> {
+                restartAll()
+                return START_STICKY
+            }
         }
         startAll()
         return START_STICKY
+    }
+
+    private fun restartAll() {
+        val wasRunning = running || EtState.state == ConnState.Connecting || EtState.state == ConnState.Connected
+        if (!wasRunning) return
+        // 先停内核与 TUN，但不把自己降级成普通服务：在整个重启窗口里保持前台，
+        // 否则 stopForeground 与 startForeground 之间服务可能被系统回收。
+        stopAll(keepForeground = true)
+        EtState.set(ConnState.Connecting, "正在切换到新网络")
+        startAll()
     }
 
     private fun startAll() {
@@ -129,7 +152,9 @@ class EasyTierVpnService : VpnService() {
 
         val builder = Builder()
             .setSession("BinTier")
-            .setMtu(1380)
+            // 与配置里的 [flags] mtu 保持一致：内核按这个值决定封包大小，TUN 层必须对上，
+            // 否则内核发 1420 字节而 TUN 只收 1380，大包会被静默丢掉。
+            .setMtu(configMtu(cfg))
             .addAddress(ip, plen)
         builder.addRoute(networkAddress(ip, plen), plen)
         routes.forEach { (a, p) -> builder.addRoute(a, p) }
@@ -429,13 +454,29 @@ class EasyTierVpnService : VpnService() {
 
     private fun watchNetworks() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        // 记下当前默认网络，作为“变化”的基准。
+        runCatching { defaultNetwork = cm.activeNetwork }
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                if (running) networkChanged = true
+                if (!running) return
+                val previous = defaultNetwork
+                // 首次回调（previous == null）只是拿到默认网络，不算切换；
+                // 只有默认网络对象真的变了，才说明运营商/Wi-Fi 发生了切换。
+                if (previous != null && previous != network) {
+                    EtState.log("默认网络切换，准备重连")
+                    networkChanged = true
+                }
+                defaultNetwork = network
             }
 
             override fun onLost(network: Network) {
-                if (running) networkChanged = true
+                if (!running) return
+                // 掉的正是当前默认网络才算断网；掉别的网络（如某个蜂窝）不影响。
+                if (defaultNetwork == network) {
+                    EtState.log("默认网络断开，准备重连")
+                    networkChanged = true
+                    defaultNetwork = null
+                }
             }
         }
         runCatching { cm.registerDefaultNetworkCallback(cb) }
@@ -446,6 +487,13 @@ class EasyTierVpnService : VpnService() {
         Locale.US, "%d.%d.%d.%d",
         (v shr 24) and 0xFF, (v shr 16) and 0xFF, (v shr 8) and 0xFF, v and 0xFF,
     )
+
+    /** 从配置的 [flags] 段读 mtu，和内核用同一个值；缺省或越界时退回 1380。 */
+    private fun configMtu(cfg: String): Int {
+        val m = Regex("""(?m)^\s*mtu\s*=\s*(\d+)\s*$""").find(cfg)?.groupValues?.get(1)?.toIntOrNull()
+            ?: return 1380
+        return if (m in 576..1500) m else 1380
+    }
 
     private fun networkAddress(ip: String, plen: Int): String {
         val parts = ip.split(".").map { it.toIntOrNull() ?: 0 }
@@ -470,13 +518,14 @@ class EasyTierVpnService : VpnService() {
         updateNotification("连接失败")
     }
 
-    private fun stopAll() {
+    private fun stopAll(keepForeground: Boolean = false) {
         if (!running) return
         running = false
         EtState.rxRate = 0
         EtState.txRate = 0
         EtState.serviceStatus = emptyMap()
         runCatching { netCallback?.let { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
+        netCallback = null
         try {
             EasyTierJNI.stopAllInstances()
         } catch (e: Exception) {
@@ -485,7 +534,7 @@ class EasyTierVpnService : VpnService() {
         closeTun()
         EtState.log("已断开")
         if (EtState.state != ConnState.Failed) EtState.set(ConnState.Idle)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        if (!keepForeground) stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     override fun onDestroy() {
@@ -515,7 +564,7 @@ class EasyTierVpnService : VpnService() {
         return Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(if (networkName.isEmpty()) "BinTier" else "BinTier · $networkName")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_bintier)
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, "断开", stop).build())
             .setOnlyAlertOnce(true)

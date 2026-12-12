@@ -141,14 +141,12 @@ object InstanceToml {
                 when (section) {
                     "flags" -> d.flags[k] = v
                     "secure" -> if (k == "enabled") secure = v
-                    else -> when (k) {
+                    // 只有顶层（"" 或 "other" 段）的 dhcp 才是实例级开关；
+                    // 以前这里不看 section，会把 [flags] 里同名的键也误当成顶层字段。
+                    "", "other" -> when (k) {
                         "dhcp" -> d.dhcp = v
                         "no_tun" -> d.flags["no_tun"] = v
                     }
-                }
-                when (k) {
-                    "dhcp" -> d.dhcp = v
-                    "no_tun" -> d.flags["no_tun"] = v
                 }
             }
 
@@ -211,9 +209,11 @@ object InstanceToml {
 
         sb.appendLine("[flags]")
         val defaults = Draft.defaultFlags()
+        // no_tun 单独在下面按 kind 统一决定，避免循环里再写一次导致 TOML 出现重复 key。
         d.flags.forEach { (k, v) ->
+            if (k == "no_tun") return@forEach
             val def = defaults[k] ?: false
-            if (v != def || k == "no_tun" && d.kind != "tun") sb.appendLine("$k = $v")
+            if (v != def) sb.appendLine("$k = $v")
         }
         if (d.kind != "tun") sb.appendLine("no_tun = true")
         if (d.encryption != "aes-gcm") sb.appendLine("encryption_algorithm = \"${esc(d.encryption)}\"")

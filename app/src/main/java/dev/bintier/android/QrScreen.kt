@@ -102,6 +102,13 @@ fun ShareQrScreen(modifier: Modifier) {
                         color = TextSecondary,
                         textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "链接里包含网络密钥，拿到链接的人就能加入这张网络，请只发给信任的人。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFB26A2A),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
 
@@ -138,11 +145,13 @@ private fun qrBitmap(text: String, size: Int): Bitmap {
         EncodeHintType.CHARACTER_SET to "UTF-8",
     )
     val matrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
-    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    for (x in 0 until size) {
-        for (y in 0 until size) {
-            bmp.setPixel(x, y, if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+    // 一次性铺满 IntArray 再 setPixels，避免 720×720 逐像素 setPixel 的 JNI 调用开销。
+    val pixels = IntArray(size * size)
+    for (y in 0 until size) {
+        val row = y * size
+        for (x in 0 until size) {
+            pixels[row + x] = if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         }
     }
-    return bmp
+    return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }

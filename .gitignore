@@ -15,3 +15,6 @@ app/src/main/assets/*.toml
 .build/
 .idea/
 *.iml
+
+# 下载即用的 APK 归档（发版产物，允许入库）
+!dist/*.apk

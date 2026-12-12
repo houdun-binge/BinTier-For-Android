@@ -23,6 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -61,7 +64,9 @@ private val PAGES = listOf(
 fun Onboarding(onDone: () -> Unit) {
     val pager = rememberPagerState(pageCount = { PAGES.size })
     val scope = rememberCoroutineScope()
-    val last = pager.currentPage == PAGES.size - 1
+    // 用 derivedStateOf 让它跟随滑动实时重组；直接读 currentPage 只在父作用域
+    // 重组时求值，滑动本身不会触发，按钮会一直停在「下一步」。
+    val last by remember { derivedStateOf { pager.currentPage == PAGES.size - 1 } }
 
     Column(
         Modifier

@@ -31,15 +31,14 @@ object EtState {
     var networkName by mutableStateOf("")
     var networks by mutableStateOf<List<Net>>(emptyList())
     var selectedId by mutableStateOf<String?>(null)
-    /** 是否正在展示导入页（没有网络时强制展示）。 */
-    var showImport by mutableStateOf(false)
+    /** 是否正在展示「新建网络」向导。这个标志由 NewNetworkScreen 内部管理。 */
     var tab by mutableStateOf(Tab.Home)
     var services by mutableStateOf<List<ServiceItem>>(emptyList())
     /** 服务可达性：id -> 是否连通；没有条目表示还没探测。 */
     var serviceStatus by mutableStateOf<Map<String, Boolean>>(emptyMap())
     var servers by mutableStateOf<List<ServerItem>>(emptyList())
-    /** 地址簿探测结果：uri -> (是否可达, 延迟毫秒) */
-    var serverStatus by mutableStateOf<Map<String, Pair<Boolean, Int>>>(emptyMap())
+    /** 地址簿探测结果：uri -> ProbeResult */
+    var serverStatus by mutableStateOf<Map<String, ProbeResult>>(emptyMap())
     var members by mutableStateOf<List<MemberItem>>(emptyList())
     var showPerApp by mutableStateOf(false)
     var perAppMode by mutableStateOf("all")
