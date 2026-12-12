@@ -66,7 +66,7 @@ if (-not $sameDir) {
 } else {
     Get-ChildItem $GithubWiki -Filter *.md | ForEach-Object {
         $converted = Convert-Markdown (Read-Utf8 $_.FullName) ""
-        $html = [regex]::Replace($converted, '!\[([^\]]*)\]\(images/([^)]+)\)', '<img src="https://github.com/houdun-binge/BinTier-For-Android/raw/master/docs/screenshots/$2" width="240" alt="$1">')
+        $html = [regex]::Replace($converted, '!\[([^\]]*)\]\(images/([^)]+)\)', '<img src="https://gitee.com/Ru_Liu/BinTier-For-Android/raw/master/docs/screenshots/$2" width="240" alt="$1">')
         Write-Utf8 $_.FullName $html
     }
 }
