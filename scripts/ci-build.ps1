@@ -1,4 +1,4 @@
-<#
+﻿<#
   CI 构建脚本（GitHub Actions windows-latest 上跑）。
 
   做三件事：按固定版本取 EasyTier 与 kcp-sys、交叉编译两个 .so、出 APK。
@@ -57,6 +57,10 @@ function Fetch-Repo([string]$url, [string]$dir, [string]$sha) {
     git remote add origin $url
     git fetch -q --depth 1 origin $sha
     git checkout -q FETCH_HEAD
+    # kcp-sys 的 kcp/ 是子模块；只用 fetch+checkout 不会带下来，编译时找不到 ikcp.c
+    if (Test-Path (Join-Path $dir ".gitmodules")) {
+        git submodule update -q --init --recursive --depth 1
+    }
     Pop-Location
     Write-Host "fetched $url @ $sha"
 }
