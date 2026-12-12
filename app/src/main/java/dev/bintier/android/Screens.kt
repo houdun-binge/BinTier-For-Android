@@ -232,11 +232,12 @@ fun NetworksScreen(
     modifier: Modifier,
     onImport: (String) -> Unit,
     onSelect: (String) -> Unit,
-    onShare: () -> Unit,
+    onShare: (String) -> Unit,
     onRemove: (String) -> Unit,
     onScan: () -> Unit,
 ) {
     var importing by remember { mutableStateOf(false) }
+    var pendingRemove by remember { mutableStateOf<Net?>(null) }
 
     PageScaffold(modifier, "网络", "导入、切换与分享") {
         SectionLabel("我的网络")
@@ -269,8 +270,8 @@ fun NetworksScreen(
                         EtState.editId = net.id
                         EtState.showEdit = true
                     }) { Text("编辑", color = Accent, fontSize = 13.sp) }
-                    TextButton(onClick = onShare) { Text("分享", color = Accent, fontSize = 13.sp) }
-                    TextButton(onClick = { onRemove(net.id) }) { Text("移除", color = TextSecondary, fontSize = 13.sp) }
+                    TextButton(onClick = { onShare(net.id) }) { Text("分享", color = Accent, fontSize = 13.sp) }
+                    TextButton(onClick = { pendingRemove = net }) { Text("移除", color = TextSecondary, fontSize = 13.sp) }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -286,6 +287,7 @@ fun NetworksScreen(
         SectionLabel("成员")
         val ctx = LocalContext.current
         var addingMember by remember { mutableStateOf(false) }
+        var pendingRemoveMember by remember { mutableStateOf<MemberItem?>(null) }
         EtState.members.forEach { m ->
             CardSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -307,9 +309,24 @@ fun NetworksScreen(
                             }
                         }
                     }
+                    TextButton(onClick = { pendingRemoveMember = m }) {
+                        Text("移除", color = TextSecondary, fontSize = 13.sp)
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
+        }
+        if (pendingRemoveMember != null) {
+            val m = pendingRemoveMember!!
+            MemberRemoveDialog(
+                name = m.name,
+                onDismiss = { pendingRemoveMember = null },
+                onConfirm = {
+                    pendingRemoveMember = null
+                    AppStore.removeMember(ctx, m.id)
+                    EtState.members = AppStore.members(ctx)
+                },
+            )
         }
         Text(
             if (EtState.members.isEmpty()) "把成员记在这里，方便知道自己把谁拉进了网。" else "",
@@ -339,6 +356,31 @@ fun NetworksScreen(
             onConfirm = {
                 importing = false
                 onImport(it)
+            },
+        )
+    }
+
+    pendingRemove?.let { net ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("移除网络", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Text(
+                    "「${net.name}」的网络配置和密钥会从本机删除，无法恢复。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRemove = null
+                    onRemove(net.id)
+                }) { Text("移除", color = Color(0xFFB3261E)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) { Text("取消", color = TextSecondary) }
             },
         )
     }
@@ -381,6 +423,7 @@ private fun ImportDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
 @Composable
 fun ServicesScreen(modifier: Modifier, onOpenService: (ServiceItem) -> Unit) {
     var adding by remember { mutableStateOf(false) }
+    var pendingRemove by remember { mutableStateOf<ServiceItem?>(null) }
     val ctx = LocalContext.current
 
     PageScaffold(modifier, "服务", "进网后可直达的网页与端口") {
@@ -417,6 +460,9 @@ fun ServicesScreen(modifier: Modifier, onOpenService: (ServiceItem) -> Unit) {
                         }
                         StatusDot(EtState.serviceStatus[s.id])
                         Spacer(Modifier.width(8.dp))
+                        TextButton(onClick = { pendingRemove = s }) {
+                            Text("移除", color = TextSecondary, fontSize = 13.sp)
+                        }
                         Text("›", fontSize = 20.sp, color = TextSecondary)
                     }
                 }
@@ -425,6 +471,24 @@ fun ServicesScreen(modifier: Modifier, onOpenService: (ServiceItem) -> Unit) {
         }
         Spacer(Modifier.height(6.dp))
         GhostButton("添加服务") { adding = true }
+    }
+
+    pendingRemove?.let { s ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("移除服务", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("「${s.name}」会从服务列表里删除。", style = MaterialTheme.typography.bodyMedium, color = TextSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRemove = null
+                    AppStore.removeService(ctx, s.id)
+                    EtState.services = AppStore.services(ctx)
+                }) { Text("移除", color = Color(0xFFB3261E)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingRemove = null }) { Text("取消", color = TextSecondary) } },
+        )
     }
 
     if (adding) {
@@ -511,6 +575,19 @@ private fun MemberDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> U
             }
         },
         confirmButton = { TextButton(onClick = { onConfirm(name.trim(), role) }) { Text("保存", color = Accent) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = TextSecondary) } },
+    )
+}
+
+@Composable
+private fun MemberRemoveDialog(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("移除成员", style = MaterialTheme.typography.titleLarge) },
+        text = { Text("「$name」会从成员列表里删除。", style = MaterialTheme.typography.bodyMedium, color = TextSecondary) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("移除", color = Color(0xFFB3261E)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = TextSecondary) } },
     )
 }
@@ -608,7 +685,7 @@ fun ServersScreen(modifier: Modifier) {
             val list = EtState.servers
             if (list.isNotEmpty()) {
                 val result = withContext(Dispatchers.IO) {
-                    list.mapNotNull { s -> Probe.server(s.uri)?.let { s.uri to it } }.toMap()
+                    list.associate { s -> s.uri to Probe.server(s.uri) }
                 }
                 EtState.serverStatus = result
             }
@@ -654,10 +731,11 @@ fun ServersScreen(modifier: Modifier) {
                             }
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            val (color, label) = when {
-                                status == null -> Color(0xFFB0B6BE) to "—"
-                                status.first -> OkGreen to "${status.second} ms"
-                                else -> Color(0xFFB3261E) to "不可达"
+                            val (color, label) = when (status) {
+                                null -> Color(0xFFB0B6BE) to "—"
+                                is ProbeResult.Reachable -> OkGreen to "${status.latencyMs} ms"
+                                ProbeResult.Unreachable -> Color(0xFFB3261E) to "不可达"
+                                ProbeResult.Unsupported -> Color(0xFFB0B6BE) to "不可探测"
                             }
                             Text(label, style = MaterialTheme.typography.bodySmall, color = color)
                         }

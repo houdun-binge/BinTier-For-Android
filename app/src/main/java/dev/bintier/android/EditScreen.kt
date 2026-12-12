@@ -291,11 +291,12 @@ private fun ServerPickerDialog(
                             }
                         }
                         EtState.serverStatus[srv.uri]?.let { st ->
-                            Text(
-                                if (st.first) "${st.second} ms" else "不可达",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (st.first) OkGreen else Color(0xFFB3261E),
-                            )
+                            val (label, color) = when (st) {
+                                is ProbeResult.Reachable -> "${st.latencyMs} ms" to OkGreen
+                                ProbeResult.Unreachable -> "不可达" to Color(0xFFB3261E)
+                                ProbeResult.Unsupported -> "不可探测" to TextSecondary
+                            }
+                            Text(label, style = MaterialTheme.typography.bodySmall, color = color)
                         }
                     }
                 }

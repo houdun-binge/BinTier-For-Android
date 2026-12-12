@@ -196,6 +196,7 @@ class MainActivity : ComponentActivity() {
             }
             if (AppStore.servers(this).isEmpty()) {
                 AppStore.addServer(this, "tcp://example.com:80", "示例中继")
+                AppStore.addServer(this, "udp://example.com:11010", "示例 UDP 中继")
             }
             if (AppStore.members(this).isEmpty()) {
                 AppStore.addMember(this, "张三", "家人")
@@ -234,7 +235,6 @@ class MainActivity : ComponentActivity() {
         }
         val net = ConfigStore.add(this, toml)
         refreshConfig()
-        EtState.showImport = false
         EtState.tab = Tab.Home
         EtState.log("已导入 ${net.name}")
     }
@@ -245,20 +245,32 @@ class MainActivity : ComponentActivity() {
         ConfigStore.select(this, id)
         refreshConfig()
         EtState.log("已切换到 ${EtState.networkName}")
+        // 连接中切换：交给服务串行做「停旧→起新」，不再用 UI 层定时器抢跑。
         if (wasActive) {
-            disconnectClicked()
-            android.os.Handler(mainLooper).postDelayed({ if (EtState.state != ConnState.Connected) startVpn() }, 600)
+            startService(
+                Intent(this, EasyTierVpnService::class.java)
+                    .setAction(EasyTierVpnService.ACTION_RESTART),
+            )
         }
     }
 
     private fun removeNetwork(id: String) {
+        val wasActive = EtState.state == ConnState.Connected || EtState.state == ConnState.Connecting
+        val removingCurrent = id == EtState.selectedId
         ConfigStore.remove(this, id)
         refreshConfig()
         EtState.log("已移除网络")
+        // 删掉的正是正在连的网络：旧配置已不在，内核不能继续按它跑，先断开。
+        if (wasActive && removingCurrent) {
+            disconnectClicked()
+        }
     }
 
-    private fun shareInvite() {
-        val net = ConfigStore.current(this) ?: return
+    private fun shareInvite(id: String) {
+        val net = ConfigStore.list(this).firstOrNull { it.id == id } ?: run {
+            EtState.log("网络已不存在")
+            return
+        }
         val link = Invite.toLink(net.toml) ?: run {
             EtState.log("这条配置无法生成邀请链接")
             return
@@ -266,13 +278,6 @@ class MainActivity : ComponentActivity() {
         EtState.shareLink = link
         EtState.shareNetwork = net.name
         EtState.showShareQr = true
-    }
-
-    private fun openUrl(url: String) {
-        runCatching {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            startActivity(intent)
-        }.onFailure { EtState.log("打不开 $url") }
     }
 
     /** 按类型拼出能交给系统打开的地址；没有对应客户端就把地址复制走。 */
@@ -345,6 +350,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun disconnectClicked() {
+        // 连点/连按不会重复下发 STOP：服务端虽有兜底，但这能省掉一次无意义的启停。
+        if (EtState.state == ConnState.Idle) return
         startService(Intent(this, EasyTierVpnService::class.java).setAction(EasyTierVpnService.ACTION_STOP))
     }
 }
@@ -385,7 +392,7 @@ private fun Shell(
     onDisconnect: () -> Unit,
     onImport: (String) -> Unit,
     onSelect: (String) -> Unit,
-    onShare: () -> Unit,
+    onShare: (String) -> Unit,
     onOpenService: (ServiceItem) -> Unit,
     onRemoveNetwork: (String) -> Unit,
     onScan: () -> Unit,

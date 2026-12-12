@@ -15,7 +15,7 @@ import java.net.URL
  * 没有做后台自动检查——手机端升级要用户点同意，静默下载没有意义。
  */
 object UpdateChecker {
-    data class Asset(val name: String, val url: String, val size: Long)
+    data class Asset(val name: String, val url: String, val size: Long, val digest: String? = null)
     data class Latest(
         val channel: String,
         val version: String,
@@ -52,7 +52,13 @@ object UpdateChecker {
             val a = assets.optJSONObject(i) ?: continue
             val name = a.optString("name")
             if (name.endsWith(".apk", ignoreCase = true)) {
-                apk = Asset(name, a.optString("browser_download_url"), a.optLong("size"))
+                // GitHub 的 asset 带 digest（"sha256:<hex>"）；Gitee 没有，取到 null 就跳过校验。
+                apk = Asset(
+                    name,
+                    a.optString("browser_download_url"),
+                    a.optLong("size"),
+                    a.optString("digest").takeIf { it.startsWith("sha256:") }?.removePrefix("sha256:"),
+                )
                 break
             }
         }
@@ -92,7 +98,7 @@ object UpdateChecker {
     fun download(ctx: Context, asset: Asset, onProgress: (Int) -> Unit): File {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         val dest = File(dir, asset.name)
-        if (dest.exists() && asset.size > 0 && dest.length() == asset.size) return dest
+        if (dest.exists() && asset.size > 0 && dest.length() == asset.size && verify(dest, asset)) return dest
 
         var conn = (URL(asset.url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
@@ -109,6 +115,7 @@ object UpdateChecker {
             }
         }
         val total = conn.contentLengthLong.takeIf { it > 0 } ?: asset.size
+        if (total <= 0) throw IllegalStateException("发布信息里没有安装包大小，无法安全下载")
         conn.inputStream.use { input ->
             dest.outputStream().use { out ->
                 val buf = ByteArray(64 * 1024)
@@ -118,11 +125,34 @@ object UpdateChecker {
                     if (n <= 0) break
                     out.write(buf, 0, n)
                     read += n
-                    if (total > 0) onProgress(((read * 100) / total).toInt())
+                    onProgress(((read * 100) / total).toInt().coerceIn(0, 100))
                 }
             }
         }
+        // 与发布信息里声明的摘要比对；对不上说明包不完整或被篡改，宁可报错也不要交给安装器。
+        if (!verify(dest, asset)) {
+            dest.delete()
+            throw IllegalStateException("安装包校验失败，可能下载不完整，请重试")
+        }
         return dest
+    }
+
+    /** sha256 摘要校验。发布信息没有 digest（如 Gitee）时只做大小校验，大小未知则放行。 */
+    private fun verify(file: File, asset: Asset): Boolean {
+        if (!file.exists()) return false
+        if (asset.size > 0 && file.length() != asset.size) return false
+        val expected = asset.digest ?: return true
+        val actual = file.inputStream().use { input ->
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                md.update(buf, 0, n)
+            }
+            md.digest().joinToString("") { "%02x".format(it) }
+        }
+        return actual.equals(expected, ignoreCase = true)
     }
 
     fun install(ctx: Context, apk: File) {
