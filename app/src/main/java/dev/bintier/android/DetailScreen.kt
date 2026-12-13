@@ -78,7 +78,7 @@ fun DetailScreen(modifier: Modifier) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("流量", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                         Spacer(Modifier.weight(1f))
-                        Text("↓ ${fmtRate(EtState.rxRate)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF1E8E3E))
+                        Text("↓ ${fmtRate(EtState.rxRate)}", style = MaterialTheme.typography.bodySmall, color = OkGreen)
                         Spacer(Modifier.size(12.dp))
                         Text("↑ ${fmtRate(EtState.txRate)}", style = MaterialTheme.typography.bodySmall, color = Accent)
                     }
@@ -199,7 +199,7 @@ private fun NodeCard(n: NodeRow) {
                     Text(
                         String.format(Locale.US, "丢包 %.0f%%", n.lossRate * 100),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFB3261E),
+                        color = Danger,
                     )
                 }
             }
@@ -212,7 +212,10 @@ private fun TrafficChart() {
     val rx = EtState.rxHistory.toList()
     val tx = EtState.txHistory.toList()
     val peak = maxOf(1L, (rx.maxOrNull() ?: 0L).coerceAtLeast(tx.maxOrNull() ?: 0L))
-    val grid = Color(0xFFE8EAED)
+    // Canvas 的绘制 lambda 不是组合上下文，色值要先取出来。
+    val grid = Divider
+    val txColor = Accent
+    val rxColor = OkGreen
 
     Canvas(
         Modifier
@@ -236,8 +239,8 @@ private fun TrafficChart() {
             }
             drawPath(path, color, style = Stroke(width = 2.5f, cap = StrokeCap.Round))
         }
-        drawSeries(tx, Accent)
-        drawSeries(rx, Color(0xFF1E8E3E))
+        drawSeries(tx, txColor)
+        drawSeries(rx, rxColor)
     }
 }
 

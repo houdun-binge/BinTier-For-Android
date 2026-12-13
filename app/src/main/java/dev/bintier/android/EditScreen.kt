@@ -229,7 +229,7 @@ fun EditScreen(modifier: Modifier, toml: String, onSave: (String) -> Unit) {
                         onSave(InstanceToml.render(draft))
                     },
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                     modifier = Modifier
                         .weight(1f)
                         .height(50.dp),
@@ -293,7 +293,7 @@ private fun ServerPickerDialog(
                         EtState.serverStatus[srv.uri]?.let { st ->
                             val (label, color) = when (st) {
                                 is ProbeResult.Reachable -> "${st.latencyMs} ms" to OkGreen
-                                ProbeResult.Unreachable -> "不可达" to Color(0xFFB3261E)
+                                ProbeResult.Unreachable -> "不可达" to Danger
                                 ProbeResult.Unsupported -> "不可探测" to TextSecondary
                             }
                             Text(label, style = MaterialTheme.typography.bodySmall, color = color)
@@ -336,7 +336,7 @@ private fun Pills(options: List<String>, selected: Int, onSelect: (Int) -> Unit)
                 Text(
                     label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (active) Color.White else TextPrimary,
+                    color = if (active) OnAccent else TextPrimary,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
                 )
@@ -352,7 +352,7 @@ private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit)
         Switch(
             checked = checked,
             onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Accent),
+            colors = SwitchDefaults.colors(checkedThumbColor = OnAccent, checkedTrackColor = Accent),
         )
     }
 }

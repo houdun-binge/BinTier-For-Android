@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -136,7 +137,7 @@ fun HomeScreen(modifier: Modifier, onConnect: () -> Unit, onDisconnect: () -> Un
                 Button(
                     onClick = { EtState.tab = Tab.Networks },
                     shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) { Text("去导入", style = MaterialTheme.typography.labelLarge) }
             }
@@ -190,7 +191,7 @@ fun HomeScreen(modifier: Modifier, onConnect: () -> Unit, onDisconnect: () -> Un
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (connected) MaterialTheme.colorScheme.surfaceVariant else Accent,
-                    contentColor = if (connected) TextPrimary else Color.White,
+                    contentColor = if (connected) TextPrimary else OnAccent,
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
             ) { Text(if (connected) "断开连接" else "连接", style = MaterialTheme.typography.labelLarge) }
@@ -210,10 +211,10 @@ private fun Metric(label: String, value: String) {
 @Composable
 private fun StatusChip(state: ConnState) {
     val (bg, fg, text) = when (state) {
-        ConnState.Connected -> Triple(Color(0xFFDDF3E4), OkGreen, "已连接")
-        ConnState.Connecting -> Triple(AccentSoft, Color(0xFF0B57D0), "连接中")
-        ConnState.Failed -> Triple(Color(0xFFFCE8E6), Color(0xFFB3261E), "失败")
-        ConnState.Idle -> Triple(Color(0xFFF1F3F4), TextSecondary, "未连接")
+        ConnState.Connected -> Triple(OkSoft, OkGreen, "已连接")
+        ConnState.Connecting -> Triple(AccentSoft, OnAccentSoft, "连接中")
+        ConnState.Failed -> Triple(DangerSoft, Danger, "失败")
+        ConnState.Idle -> Triple(Track, TextSecondary, "未连接")
     }
     Box(
         Modifier
@@ -377,7 +378,7 @@ fun NetworksScreen(
                 TextButton(onClick = {
                     pendingRemove = null
                     onRemove(net.id)
-                }) { Text("移除", color = Color(0xFFB3261E)) }
+                }) { Text("移除", color = Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingRemove = null }) { Text("取消", color = TextSecondary) }
@@ -485,7 +486,7 @@ fun ServicesScreen(modifier: Modifier, onOpenService: (ServiceItem) -> Unit) {
                     pendingRemove = null
                     AppStore.removeService(ctx, s.id)
                     EtState.services = AppStore.services(ctx)
-                }) { Text("移除", color = Color(0xFFB3261E)) }
+                }) { Text("移除", color = Danger) }
             },
             dismissButton = { TextButton(onClick = { pendingRemove = null }) { Text("取消", color = TextSecondary) } },
         )
@@ -527,11 +528,13 @@ private fun typeGlyph(s: ServiceItem): String = when (s.type) {
     else -> "◫"
 }
 
+@Composable
+@androidx.compose.runtime.ReadOnlyComposable
 private fun roleColor(role: String): Pair<Color, Color> = when (role) {
-    "管理员" -> Color(0xFFFCE8E6) to Color(0xFFB3261E)
-    "家人" -> Color(0xFFDDF3E4) to OkGreen
-    "同事" -> Color(0xFFD7E6FF) to Accent
-    else -> Color(0xFFF1F3F4) to TextSecondary
+    "管理员" -> DangerSoft to Danger
+    "家人" -> OkSoft to OkGreen
+    "同事" -> Tints.blue
+    else -> Track to TextSecondary
 }
 
 @Composable
@@ -566,7 +569,7 @@ private fun MemberDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> U
                             Text(
                                 r,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (active) Color.White else TextPrimary,
+                                color = if (active) OnAccent else TextPrimary,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                             )
                         }
@@ -587,7 +590,7 @@ private fun MemberRemoveDialog(name: String, onDismiss: () -> Unit, onConfirm: (
         containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("移除成员", style = MaterialTheme.typography.titleLarge) },
         text = { Text("「$name」会从成员列表里删除。", style = MaterialTheme.typography.bodyMedium, color = TextSecondary) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("移除", color = Color(0xFFB3261E)) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("移除", color = Danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = TextSecondary) } },
     )
 }
@@ -596,8 +599,8 @@ private fun MemberRemoveDialog(name: String, onDismiss: () -> Unit, onConfirm: (
 private fun StatusDot(online: Boolean?) {
     val (color, label) = when (online) {
         true -> OkGreen to "在线"
-        false -> Color(0xFFB3261E) to "离线"
-        null -> Color(0xFFB0B6BE) to "未探测"
+        false -> Danger to "离线"
+        null -> Muted to "未探测"
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -659,7 +662,7 @@ private fun ServiceDialog(onDismiss: () -> Unit, onConfirm: (String, String, Str
                             Text(
                                 label,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (active) Color.White else TextPrimary,
+                                color = if (active) OnAccent else TextPrimary,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
                             )
                         }
@@ -732,10 +735,10 @@ fun ServersScreen(modifier: Modifier) {
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             val (color, label) = when (status) {
-                                null -> Color(0xFFB0B6BE) to "—"
+                                null -> Muted to "—"
                                 is ProbeResult.Reachable -> OkGreen to "${status.latencyMs} ms"
-                                ProbeResult.Unreachable -> Color(0xFFB3261E) to "不可达"
-                                ProbeResult.Unsupported -> Color(0xFFB0B6BE) to "不可探测"
+                                ProbeResult.Unreachable -> Danger to "不可达"
+                                ProbeResult.Unsupported -> Muted to "不可探测"
                             }
                             Text(label, style = MaterialTheme.typography.bodySmall, color = color)
                         }
@@ -776,8 +779,47 @@ fun ServersScreen(modifier: Modifier) {
 @Composable
 fun SettingsScreen(modifier: Modifier) {
     var logsOpen by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
 
     PageScaffold(modifier, "设置", null) {
+        SectionLabel("外观")
+        CardSurface {
+            Text("主题", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+            Spacer(Modifier.height(10.dp))
+            val modes = listOf(
+                "system" to "跟随系统",
+                "light" to "浅色",
+                "dark" to "深色",
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                modes.forEach { (mode, label) ->
+                    val active = EtState.themeMode == mode
+                    Surface(
+                        color = if (active) Accent else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                EtState.themeMode = mode
+                                AppStore.setThemeMode(ctx, mode)
+                            },
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (active) OnAccent else TextPrimary,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(24.dp))
         SectionLabel("连接")
         CardSurface {
             Row(
@@ -832,7 +874,7 @@ fun SettingsScreen(modifier: Modifier) {
                         .fillMaxWidth()
                         .heightIn(max = 240.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFFF1F3F4))
+                        .background(Track)
                         .verticalScroll(rememberScrollState())
                         .padding(12.dp),
                 ) {
@@ -892,7 +934,7 @@ private fun SettingRow(title: String, subtitle: String, enabled: Boolean) {
             Box(
                 Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0xFFF1F3F4))
+                    .background(Track)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text("即将支持", style = MaterialTheme.typography.bodySmall, color = TextSecondary)

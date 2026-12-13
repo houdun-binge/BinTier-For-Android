@@ -56,6 +56,8 @@ object EtState {
     var showUpdate by mutableStateOf(false)
     var shareLink by mutableStateOf("")
     var shareNetwork by mutableStateOf("")
+    /** 外观：system / light / dark，由 AppStore 持久化。 */
+    var themeMode by mutableStateOf("system")
 
     fun pushRate(rx: Long, tx: Long) {
         rxHistory.add(rx)

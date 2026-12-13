@@ -140,7 +140,7 @@ private fun ScenePicker(onPick: (Scene) -> Unit, onCancel: () -> Unit) {
                                 Box(
                                     Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(Color(0xFFDDF3E4))
+                                        .background(OkSoft)
                                         .padding(horizontal = 8.dp, vertical = 2.dp),
                                 ) {
                                     Text(s.badge, fontSize = 10.sp, color = OkGreen, fontWeight = FontWeight.Medium)
@@ -201,8 +201,8 @@ private fun SceneForm(scene: Scene, onCreate: (String) -> Unit) {
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Accent,
-                    contentColor = Color.White,
-                    disabledContainerColor = Color(0xFFE8EAED),
+                    contentColor = OnAccent,
+                    disabledContainerColor = Track,
                     disabledContentColor = TextSecondary,
                 ),
                 modifier = Modifier
@@ -258,8 +258,8 @@ private fun SceneForm(scene: Scene, onCreate: (String) -> Unit) {
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Accent,
-                contentColor = Color.White,
-                disabledContainerColor = Color(0xFFE8EAED),
+                contentColor = OnAccent,
+                disabledContainerColor = Track,
                 disabledContentColor = TextSecondary,
             ),
             modifier = Modifier

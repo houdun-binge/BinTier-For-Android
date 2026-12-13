@@ -60,6 +60,7 @@ object AppStore {
     private const val PREFS = "bintier_app"
     private const val KEY = "app_data"
     private const val KEY_ONBOARDED = "onboarded"
+    private const val KEY_THEME = "theme_mode"
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -77,6 +78,13 @@ object AppStore {
 
     fun markOnboarded(ctx: Context) {
         prefs(ctx).edit().putBoolean(KEY_ONBOARDED, true).apply()
+    }
+
+    /** 外观模式：system（跟随系统）/ light / dark。 */
+    fun themeMode(ctx: Context): String = prefs(ctx).getString(KEY_THEME, "system") ?: "system"
+
+    fun setThemeMode(ctx: Context, mode: String) {
+        prefs(ctx).edit().putString(KEY_THEME, mode).apply()
     }
 
     private fun arr(root: JSONObject, name: String): JSONArray = root.optJSONArray(name) ?: JSONArray()

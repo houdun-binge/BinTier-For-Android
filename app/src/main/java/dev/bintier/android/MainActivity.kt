@@ -65,17 +65,39 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
-        }
         onboarded = AppStore.onboardingDone(this)
+        EtState.themeMode = AppStore.themeMode(this)
+        // 深色下启动瞬间先用深底铺窗，避免第一帧闪白。
+        val nightMask = android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val nightYes = android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val sysDark = (resources.configuration.uiMode and nightMask) == nightYes
+        val startDark = when (EtState.themeMode) {
+            "light" -> false
+            "dark" -> true
+            else -> sysDark
+        }
+        window.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(
+                if (startDark) 0xFF121316.toInt() else 0xFFF7F8FA.toInt(),
+            ),
+        )
         refreshConfig()
         handleIncoming(intent)
         applyDebugIntent(intent)
 
         setContent {
-            BinTierTheme {
+            val dark = when (EtState.themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            androidx.compose.runtime.SideEffect {
+                WindowInsetsControllerCompat(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            BinTierTheme(darkTheme = dark) {
                 // 返回手势/返回键：先关覆盖层，再回首页 tab，最后才退出。
                 BackHandler {
                     when {
@@ -161,7 +183,8 @@ class MainActivity : ComponentActivity() {
         val hasTab = intent?.getStringExtra("tab") != null
         val hasScreen = intent?.getStringExtra("screen") != null
         val action = intent?.getStringExtra("action")
-        if (!hasTab && !hasScreen && action == null) return
+        val theme = intent?.getStringExtra("theme")
+        if (!hasTab && !hasScreen && action == null && theme == null) return
         // 调试机上 adb input 常被系统收走，这里留一个口子直接走连接/断开逻辑。
         when (action) {
             "connect" -> {
@@ -172,6 +195,16 @@ class MainActivity : ComponentActivity() {
                 disconnectClicked()
                 return
             }
+        }
+        // --es theme system|light|dark：截图和手测外观用，也会持久化。
+        if (theme != null) {
+            val mode = when (theme) {
+                "light", "dark" -> theme
+                else -> "system"
+            }
+            EtState.themeMode = mode
+            AppStore.setThemeMode(this, mode)
+            if (!hasTab && !hasScreen) return
         }
         // 先把所有覆盖层清掉，避免上一次调试留下的状态叠在上面
         EtState.showDetail = false

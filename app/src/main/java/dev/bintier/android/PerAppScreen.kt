@@ -212,7 +212,7 @@ private fun ModePill(text: String, active: Boolean, onClick: () -> Unit) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = if (active) androidx.compose.ui.graphics.Color.White else TextPrimary,
+            color = if (active) OnAccent else TextPrimary,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
         )

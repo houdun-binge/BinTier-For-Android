@@ -134,7 +134,7 @@ fun UpdateScreen(modifier: Modifier) {
                                     Text(
                                         s.latest.channel,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xFF0B57D0),
+                                        color = OnAccentSoft,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     )
                                 }
@@ -173,7 +173,7 @@ fun UpdateScreen(modifier: Modifier) {
                                         }.onFailure { EtState.log("打不开发布页") }
                                     },
                                     shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
@@ -195,7 +195,7 @@ fun UpdateScreen(modifier: Modifier) {
                                     }.start()
                                 },
                                 shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
@@ -232,7 +232,7 @@ fun UpdateScreen(modifier: Modifier) {
                                         .onFailure { EtState.log("打不开安装器：${it.message}") }
                                 },
                                 shape = RoundedCornerShape(50),
-                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
@@ -240,7 +240,7 @@ fun UpdateScreen(modifier: Modifier) {
                         }
 
                         is UpdateState.Failed -> {
-                            Text("检查失败", style = MaterialTheme.typography.titleMedium, color = Color(0xFFB3261E))
+                            Text("检查失败", style = MaterialTheme.typography.titleMedium, color = Danger)
                             Spacer(Modifier.height(8.dp))
                             Text(s.message, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Spacer(Modifier.height(16.dp))

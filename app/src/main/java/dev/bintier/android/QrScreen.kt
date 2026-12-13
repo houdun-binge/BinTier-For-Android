@@ -93,20 +93,21 @@ fun ShareQrScreen(modifier: Modifier) {
                                 .aspectRatio(1f),
                         )
                     } else {
-                        Text("生成二维码失败", color = TextSecondary, modifier = Modifier.padding(24.dp))
+                        Text("生成二维码失败", color = Color(0xFF5F6368), modifier = Modifier.padding(24.dp))
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
                         "用手机相机对着二维码扫一下，或把下面的链接发给对方",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary,
+                        // 这张卡恒为白底，文字用固定的深色，不跟主题翻转。
+                        color = androidx.compose.ui.graphics.Color(0xFF5F6368),
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "链接里包含网络密钥，拿到链接的人就能加入这张网络，请只发给信任的人。",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFB26A2A),
+                        color = androidx.compose.ui.graphics.Color(0xFFB26A2A),
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -130,7 +131,7 @@ fun ShareQrScreen(modifier: Modifier) {
                     EtState.log("邀请链接已复制")
                 },
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),

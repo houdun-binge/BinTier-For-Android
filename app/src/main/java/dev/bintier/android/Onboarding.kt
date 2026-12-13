@@ -37,26 +37,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class Page(val title: String, val body: String, val badge: String, val tint: Pair<Color, Color>)
+private data class Page(val title: String, val body: String, val badge: String, val tint: String)
 
 private val PAGES = listOf(
     Page(
         title = "手机直接进组网",
         body = "BinTier 把手机加入你自己的虚拟内网：和家里的电脑、公司的服务器处在同一个网段，不需要公网 IP，也不经过第三方中转。",
         badge = "B",
-        tint = Tints.blue,
+        tint = "blue",
     ),
     Page(
         title = "导入一个网络",
         body = "在桌面端点「分享」，复制 bin:// 邀请链接，回到这里粘贴即可。链接里带着网络名和对端地址，密钥会存进手机的安全芯片。",
         badge = "↓",
-        tint = Tints.green,
+        tint = "green",
     ),
     Page(
         title = "只接管组网网段",
         body = "开启后手机只把内网地址（比如 10.126.126.x）交给 BinTier，其它上网流量照旧走运营商。第一次连接时系统会弹出 VPN 授权，这是 Android 的硬性要求。",
         badge = "◎",
-        tint = Tints.purple,
+        tint = "purple",
     ),
 )
 
@@ -84,6 +84,11 @@ fun Onboarding(onDone: () -> Unit) {
 
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { index ->
             val page = PAGES[index]
+            val tint = when (page.tint) {
+                "green" -> Tints.green
+                "purple" -> Tints.purple
+                else -> Tints.blue
+            }
             Column(
                 Modifier
                     .fillMaxSize()
@@ -95,10 +100,10 @@ fun Onboarding(onDone: () -> Unit) {
                     Modifier
                         .size(88.dp)
                         .clip(CircleShape)
-                        .background(page.tint.first),
+                        .background(tint.first),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(page.badge, fontSize = 36.sp, color = page.tint.second, fontWeight = FontWeight.Medium)
+                    Text(page.badge, fontSize = 36.sp, color = tint.second, fontWeight = FontWeight.Medium)
                 }
                 Spacer(Modifier.height(28.dp))
                 Text(
@@ -145,7 +150,7 @@ fun Onboarding(onDone: () -> Unit) {
                 }
             },
             shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.White),
+            colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
