@@ -76,11 +76,13 @@ Compose UI  →  VpnService（建 TUN、交出 fd）  →  JNI  →  EasyTier �
 
 ## 安装
 
-1. 下载 `BinTier-Android-1.0.0.apk`
+1. 下载 `BinTier-Android-1.0.1.apk`
 2. 允许「安装未知来源应用」
 3. 安装后按引导导入网络
 
-要求：arm64，Android 8.0 及以上。安装包签名指纹 SHA-256：`71da310236e59452d5a9eebe98c9ce62d6ffac7a15cff2bfae59b6dceb8db77e`
+要求：arm64，Android 8.0 及以上。安装包签名指纹 SHA-256：`6e23dc301e275774e419e506ccee6910fba1dd68ff81254b96786e64db32ac60`
+
+> 从 1.0.0 升级：1.0.1 更换了签名密钥，需先卸载旧版再安装（本地配置会清空）。
 
 ## 构建
 
