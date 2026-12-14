@@ -28,18 +28,28 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : ComponentActivity() {
 
     private var onboarded by mutableStateOf(false)
+
+    /** 已处理过的外部邀请链接；Activity 重建时系统会重放启动 Intent，靠它避免重复弹确认。 */
+    private var consumedLink: String? = null
 
     private val vpnConsent =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -82,6 +92,7 @@ class MainActivity : ComponentActivity() {
             ),
         )
         refreshConfig()
+        consumedLink = savedInstanceState?.getString(KEY_CONSUMED_LINK)
         handleIncoming(intent)
         applyDebugIntent(intent)
 
@@ -114,6 +125,24 @@ class MainActivity : ComponentActivity() {
                         EtState.tab != Tab.Home -> EtState.tab = Tab.Home
                         else -> finish()
                     }
+                }
+                EtState.pendingImport?.let { raw ->
+                    ImportInviteDialog(
+                        raw = raw,
+                        onConfirm = {
+                            consumedLink = raw
+                            EtState.pendingImport = null
+                            importText(raw)
+                            // 确认导入即视为完成引导。
+                            AppStore.markOnboarded(this)
+                            onboarded = true
+                        },
+                        onDismiss = {
+                            // 用户取消：不记为已处理，下次再点同一条链接仍会弹确认。
+                            EtState.pendingImport = null
+                            EtState.log("已取消导入邀请")
+                        },
+                    )
                 }
                 if (!onboarded) {
                     Onboarding {
@@ -172,6 +201,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // 更新 getIntent()：否则 Activity 重建时会拿最早的启动 Intent 重放，覆盖刚处理的链接。
+        setIntent(intent)
         handleIncoming(intent)
         refreshConfig()
         applyDebugIntent(intent)
@@ -193,6 +224,13 @@ class MainActivity : ComponentActivity() {
             }
             "disconnect" -> {
                 disconnectClicked()
+                return
+            }
+            "restart" -> {
+                startService(
+                    Intent(this, EasyTierVpnService::class.java)
+                        .setAction(EasyTierVpnService.ACTION_RESTART),
+                )
                 return
             }
         }
@@ -251,12 +289,35 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_CONSUMED_LINK, consumedLink)
+    }
+
+    /**
+     * 外部（浏览器/其他应用）传来的邀请链接：只认邀请 scheme，且必须经用户确认后才导入。
+     * 不能直接落盘——任意应用都能启动本 Activity 并发一条含 peer/secret 的 TOML 进来。
+     */
     private fun handleIncoming(intent: Intent?) {
-        val uri = intent?.data?.toString() ?: return
-        importText(uri)
-        // 点了邀请链接就是来入网的，没必要再走一遍引导。
-        AppStore.markOnboarded(this)
-        onboarded = true
+        val uri = intent?.data ?: return
+        // 只接受带 // 的邀请链接；bin:<任意文本> 这类不透明 URI 会把裸 TOML 当邀请放进来。
+        val lower = uri.toString().lowercase()
+        val raw = when {
+            lower.startsWith("bineasytier://") -> "bineasytier://" + uri.toString().substring(14)
+            lower.startsWith("bin://") -> "bin://" + uri.toString().substring(6)
+            else -> return
+        }
+        // 已确认导入过的链接不再重复处理（Activity 重建会重放启动 Intent）。
+        if (raw == consumedLink) return
+        if (BuildConfig.DEBUG && intent?.getBooleanExtra("trusted", false) == true) {
+            // 调试机 adb 无法点确认弹窗：带 --ez trusted true 时按已确认处理（仅 debug 包）。
+            consumedLink = raw
+            importText(raw)
+            AppStore.markOnboarded(this)
+            onboarded = true
+            return
+        }
+        EtState.pendingImport = raw
     }
 
     private fun refreshConfig() {
@@ -399,6 +460,57 @@ class MainActivity : ComponentActivity() {
         if (EtState.state == ConnState.Idle) return
         startService(Intent(this, EasyTierVpnService::class.java).setAction(EasyTierVpnService.ACTION_STOP))
     }
+
+    private companion object {
+        const val KEY_CONSUMED_LINK = "consumed_link"
+    }
+}
+
+/** 外部邀请链接的确认弹窗：展示网络名与规模，同名网络会被覆盖时给出警告。 */
+@Composable
+private fun ImportInviteDialog(raw: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val toml = remember(raw) { Invite.toToml(raw) }
+    val name = remember(toml) { toml?.let { Invite.networkNameOf(it) }.orEmpty() }
+    val peerCount = remember(toml) { toml?.let { Regex("""(?m)^\[\[peer]]""").findAll(it).count() } ?: 0 }
+    val proxyCount = remember(toml) { toml?.let { Regex("""(?m)^\[\[proxy_network]]""").findAll(it).count() } ?: 0 }
+    val overwrite = remember(name) { name.isNotBlank() && EtState.networks.any { it.name == name } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text("导入网络邀请", style = MaterialTheme.typography.titleLarge) },
+        text = {
+            if (toml == null) {
+                Text("这个链接不是有效的邀请，无法导入。", color = TextSecondary)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("网络「$name」", style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                    Text(
+                        "$peerCount 个服务器节点，$proxyCount 个代理网段",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                    if (overwrite) {
+                        Text(
+                            "本机已存在同名网络，导入会覆盖它的全部配置。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Danger,
+                        )
+                    }
+                    Text(
+                        "邀请由其他应用打开，确认来源可信后再导入。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            val validName = name.isNotBlank() && name != "未知网络"
+            TextButton(onClick = onConfirm, enabled = toml != null && validName) { Text("导入", color = Accent) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消", color = TextSecondary) } },
+    )
 }
 
 @Composable

@@ -166,7 +166,16 @@ fun EditScreen(modifier: Modifier, toml: String, onSave: (String) -> Unit) {
                         Field("WireGuard（0=关）", draft.wgPort.toString(), numeric = true) { draft.wgPort = it.toIntOrNull() ?: 0 }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Toggle("WebSocket 监听", draft.ws) { draft.ws = it }
+                        // 记住关闭前的端口（初始取配置里解析出的值），重开时恢复，不会被重置成 11010。
+                        var wsLastPort by remember { mutableStateOf(draft.wsPort.takeIf { it > 0 } ?: 11010) }
+                        Toggle("WebSocket 监听", draft.wsPort > 0) { on ->
+                            if (on) {
+                                draft.wsPort = wsLastPort
+                            } else {
+                                wsLastPort = draft.wsPort.takeIf { it > 0 } ?: wsLastPort
+                                draft.wsPort = 0
+                            }
+                        }
                     }
                 }
                 Toggle("低延迟优先", draft.flags["latency_first"] == true) { draft.flags["latency_first"] = it }

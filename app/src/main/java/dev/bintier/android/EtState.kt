@@ -58,6 +58,8 @@ object EtState {
     var shareNetwork by mutableStateOf("")
     /** 外观：system / light / dark，由 AppStore 持久化。 */
     var themeMode by mutableStateOf("system")
+    /** 外部 Intent 带来的邀请链接：等用户在确认弹窗里点「导入」后才写入。 */
+    var pendingImport by mutableStateOf<String?>(null)
 
     fun pushRate(rx: Long, tx: Long) {
         rxHistory.add(rx)

@@ -26,7 +26,8 @@ class Draft {
     var tcpPort by mutableStateOf<Int?>(null)
     var udpPort by mutableStateOf<Int?>(null)
     var wgPort by mutableStateOf(0)
-    var ws by mutableStateOf(false)
+    /** WebSocket 监听端口；0 表示不监听。 */
+    var wsPort by mutableStateOf(0)
     var flags = mutableStateMapOf<String, Boolean>().apply { putAll(defaultFlags()) }
     var encryption by mutableStateOf("aes-gcm")
     var defaultProtocol by mutableStateOf("tcp")
@@ -80,14 +81,26 @@ object InstanceToml {
         var section = ""
         val peers = mutableListOf<String>()
         val proxies = mutableListOf<String>()
-        val listeners = mutableListOf<String>()
         var wgPort = 0
-        var ws = false
+        var wsPort = 0
         var secure = false
         var key = ""
 
+        // listeners 数组条目统一从这里写入：多行数组的行首引号、单行数组、逗号前置都能处理。
+        fun takeListener(url: String) {
+            val u = url.trim().trim('"', ',')
+            val port = portOf(u) ?: return
+            when {
+                u.startsWith("tcp://") -> d.tcpPort = port
+                u.startsWith("udp://") -> d.udpPort = port
+                u.startsWith("wg://") -> wgPort = port
+                u.startsWith("ws://") -> wsPort = port
+            }
+        }
+
         toml.lines().forEach { raw ->
-            val line = raw.trim()
+            // 数组里逗号可能写在下一条的行首（TOML 合法写法），先剥掉再匹配。
+            val line = raw.trim().removePrefix(",").trim()
             if (line.isEmpty() || line.startsWith("#")) return@forEach
             when {
                 line.startsWith("[[peer]]") -> { section = "peer"; return@forEach }
@@ -96,6 +109,18 @@ object InstanceToml {
                 line.startsWith("[flags]") -> { section = "flags"; return@forEach }
                 line.startsWith("[secure_mode]") -> { section = "secure"; return@forEach }
                 line.startsWith("[") -> { section = "other"; return@forEach }
+                line.startsWith("listeners") -> {
+                    // 单行数组：listeners = ["tcp://0.0.0.0:11010", "udp://..."]
+                    Regex("\"([^\"]+)\"").findAll(line).forEach { m -> takeListener(m.groupValues[1]) }
+                    return@forEach
+                }
+                // listeners 数组元素是带引号的字符串行，必须在这里先解析；
+                // 之前放在循环末尾，永远被上面的提前 return 跳过，保存时监听端口被清空。
+                line.startsWith("\"tcp://") || line.startsWith("\"udp://") ||
+                    line.startsWith("\"wg://") || line.startsWith("\"ws://") -> {
+                    takeListener(line)
+                    return@forEach
+                }
                 line.startsWith("\"") || line.startsWith("]") -> return@forEach
             }
 
@@ -150,25 +175,27 @@ object InstanceToml {
                 }
             }
 
-            // listeners 数组里的条目
-            if (line.startsWith("\"tcp://")) d.tcpPort = portOf(line)
-            if (line.startsWith("\"udp://")) d.udpPort = portOf(line)
-            if (line.startsWith("\"wg://")) wgPort = portOf(line) ?: 0
-            if (line.startsWith("\"ws://")) ws = true
-        }
+            }
 
         d.peers = peers
         d.proxies = proxies
         d.wgPort = wgPort
-        d.ws = ws
+        d.wsPort = wsPort
         d.secureMode = secure
         d.privateKey = key
         if (d.flags["no_tun"] == true && d.kind != "proxy") d.kind = "relay"
-        if (listeners.isEmpty()) Unit
         return d
     }
 
-    private fun portOf(line: String): Int? = Regex(""":(\d+)""").find(line)?.groupValues?.get(1)?.toIntOrNull()
+    private fun portOf(url: String): Int? {
+        val host = url.trim().trim('"', ',').substringAfter("://", "")
+        if (host.isEmpty()) return null
+        val lastColon = host.lastIndexOf(':')
+        if (lastColon < 0) return null
+        // "[::1]:11010"：冒号必须在 ] 之后才是端口；"[::1]" 无端口。
+        if (host.startsWith("[") && lastColon < host.indexOf(']')) return null
+        return host.substring(lastColon + 1).toIntOrNull()
+    }
 
     fun render(d: Draft): String {
         val sb = StringBuilder()
@@ -180,7 +207,7 @@ object InstanceToml {
         d.tcpPort?.let { items.add("tcp://0.0.0.0:$it") }
         d.udpPort?.let { items.add("udp://0.0.0.0:$it") }
         if (d.wgPort > 0) items.add("wg://0.0.0.0:${d.wgPort}")
-        if (d.ws) items.add("ws://0.0.0.0:11010")
+        if (d.wsPort > 0) items.add("ws://0.0.0.0:${d.wsPort}")
         if (items.isEmpty()) {
             sb.appendLine("listeners = []")
         } else {

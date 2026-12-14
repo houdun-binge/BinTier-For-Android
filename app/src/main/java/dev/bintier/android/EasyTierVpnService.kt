@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
@@ -33,7 +34,16 @@ class EasyTierVpnService : VpnService() {
 
     private var tun: ParcelFileDescriptor? = null
     private var worker: Thread? = null
+
+    @Volatile
     private var probeThread: Thread? = null
+
+    /** 会话代号：每次 start/stop/restart 递增；旧 worker 看到代号过期就立即退出。 */
+    @Volatile
+    private var session = 0
+
+    /** 串行化「停止内核、绑定 TUN fd、提交连接状态」：STOP/RESTART 与 worker 不会交错操作同一个 fd。 */
+    private val sessionLock = Any()
 
     @Volatile
     private var running = false
@@ -90,49 +100,87 @@ class EasyTierVpnService : VpnService() {
         EtState.set(ConnState.Connecting, "正在启动内核")
         EtState.log("VpnService 启动")
         watchNetworks()
-        worker = Thread({ supervise() }, "bintier-tunnel").also { it.start() }
+        val gen = synchronized(sessionLock) { ++session }
+        worker = Thread({ supervise(gen) }, "bintier-tunnel").also { it.start() }
     }
 
-    /** 断线重建的主循环：连上 → 盯着 → 断了就退避重试。 */
-    private fun supervise() {
+    /** 当前 worker 是否仍是有效会话：被 STOP/RESTART 取代后代号过期，旧循环应立即退出。 */
+    private fun isActive(gen: Int) = running && session == gen && !Thread.currentThread().isInterrupted
+
+    /** 断线重建的主循环：连上 → 盯着 → 断了就退避重试。gen 过期（切网/断开）即退出。 */
+    private fun supervise(gen: Int) {
         var attempt = 0
-        while (running) {
+        while (isActive(gen)) {
             attempt += 1
             val connected = try {
-                attemptConnect()
+                attemptConnect(gen)
             } catch (t: Throwable) {
                 EtState.log("异常: ${t.message}")
                 false
             }
-            if (!running) break
+            if (!isActive(gen)) return
             if (connected) {
                 attempt = 0
-                watchConnection()
+                watchConnection(gen)
             } else if (attempt > 1) {
                 val delay = minOf(MAX_BACKOFF_MS, 2000L * attempt)
                 EtState.log("第 $attempt 次失败，${delay / 1000}s 后重试")
-                Thread.sleep(delay)
+                sleepBackoff(gen, delay)
             }
         }
     }
 
-    private fun attemptConnect(): Boolean {
+    /** 可被 interrupt 立刻打断的退避等待。 */
+    private fun sleepBackoff(gen: Int, delayMs: Long) {
+        val until = System.currentTimeMillis() + delayMs
+        while (isActive(gen)) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0) return
+            try {
+                Thread.sleep(minOf(200L, left))
+            } catch (_: InterruptedException) {
+                return
+            }
+        }
+    }
+
+    private fun attemptConnect(gen: Int): Boolean {
         networkChanged = false
-        val cfg = ConfigStore.current(this)?.toml ?: run {
-            fail("还没有导入网络配置")
+        val cfg = ConfigStore.current(this)?.toml
+        if (cfg == null) {
+            synchronized(sessionLock) {
+                if (!isActive(gen)) return false
+                fail("还没有导入网络配置")
+            }
             return false
         }
-        networkName = Invite.networkNameOf(cfg)
-
-        try {
-            EasyTierJNI.stopAllInstances()
-        } catch (_: Exception) {
+        // networkName 属于会话状态：锁内复核后写，过期 worker 不能覆盖新会话的网络名。
+        synchronized(sessionLock) {
+            if (!isActive(gen)) return false
+            networkName = Invite.networkNameOf(cfg)
         }
 
-        val rc = EasyTierJNI.runNetworkInstance(cfg)
+        // 内核启停在会话锁内完成并复核代号：STOP/RESTART 先递增 session 再拿锁，
+        // 过期 worker 不会再拉起内核，也不会碰 TUN fd。
+        val rc = synchronized(sessionLock) {
+            if (!isActive(gen)) return false
+            try {
+                EasyTierJNI.stopAllInstances()
+            } catch (_: Exception) {
+            }
+            val r = EasyTierJNI.runNetworkInstance(cfg)
+            if (r == 0 && !isActive(gen)) {
+                runCatching { EasyTierJNI.stopAllInstances() }
+                return false
+            }
+            r
+        }
         if (rc != 0) {
-            EtState.log("内核启动失败: ${EasyTierJNI.getLastError()}")
-            EtState.set(ConnState.Connecting, "内核启动失败，正在重试")
+            synchronized(sessionLock) {
+                if (!isActive(gen)) return false
+                EtState.log("内核启动失败: ${EasyTierJNI.getLastError()}")
+                EtState.set(ConnState.Connecting, "内核启动失败，正在重试")
+            }
             return false
         }
 
@@ -140,14 +188,19 @@ class EasyTierVpnService : VpnService() {
         // 代理型：不建 TUN，不接管流量，只在本机开 SOCKS5。
         val socks5 = Invite.socks5Port(cfg)
         if (socks5 != null) {
-            virtualAddr = "127.0.0.1:$socks5"
-            EtState.set(ConnState.Connected, "SOCKS5 127.0.0.1:$socks5")
-            EtState.log("代理模式：SOCKS5 监听 $socks5")
-            updateNotification("SOCKS5 代理 127.0.0.1:$socks5")
-            startProbing()
+            val committed = synchronized(sessionLock) {
+                if (!isActive(gen)) return false
+                virtualAddr = "127.0.0.1:$socks5"
+                EtState.set(ConnState.Connected, "SOCKS5 127.0.0.1:$socks5")
+                EtState.log("代理模式：SOCKS5 监听 $socks5")
+                updateNotification("SOCKS5 代理 127.0.0.1:$socks5")
+                true
+            }
+            if (!committed) return false
+            startProbing(gen)
             return true
         }
-        val addr = waitForAddress(inst) ?: return false
+        val addr = waitForAddress(gen, inst) ?: return false
         val (ip, plen, routes) = addr
 
         val builder = Builder()
@@ -176,24 +229,30 @@ class EasyTierVpnService : VpnService() {
             }
         }
 
-        val fd = builder.establish()
-        if (fd == null) {
-            EtState.log("establish 失败")
-            return false
+        val bound = synchronized(sessionLock) {
+            if (!isActive(gen)) return false
+            val fd = builder.establish()
+            if (fd == null) {
+                EtState.log("establish 失败")
+                return false
+            }
+            closeTun()
+            tun = fd
+            EasyTierJNI.setTunFd(inst, fd.fd)
         }
-        closeTun()
-        tun = fd
-        val bound = EasyTierJNI.setTunFd(inst, fd.fd)
         if (bound != 0) {
             EtState.log("绑定 TUN 失败: ${EasyTierJNI.getLastError()}")
             return false
         }
 
-        virtualAddr = ip
-        EtState.set(ConnState.Connected, "$ip/$plen")
-        EtState.log("已连接 $ip/$plen")
-        updateNotification("已连接 $ip")
-        startProbing()
+        synchronized(sessionLock) {
+            if (!isActive(gen)) return false
+            virtualAddr = ip
+            EtState.set(ConnState.Connected, "$ip/$plen")
+            EtState.log("已连接 $ip/$plen")
+            updateNotification("已连接 $ip")
+        }
+        startProbing(gen)
         return true
     }
 
@@ -201,29 +260,48 @@ class EasyTierVpnService : VpnService() {
      * 服务可达性探测：连上组网后每 20 秒对每个服务做一次 TCP 连接测试。
      * 只测端口通不通，不发应用层数据，所以对 SSH/RDP 这类协议也安全。
      */
-    private fun startProbing() {
-        if (probeThread?.isAlive == true) return
-        probeThread = Thread({
-            while (running) {
-                val list = AppStore.services(this)
-                if (list.isEmpty()) {
-                    Thread.sleep(20000)
-                    continue
-                }
-                val result = mutableMapOf<String, Boolean>()
-                list.forEach { s ->
-                    val hp = hostPortOf(s) ?: return@forEach
-                    result[s.id] = runCatching {
-                        java.net.Socket().use {
-                            it.connect(java.net.InetSocketAddress(hp.first, hp.second), 1200)
+    private fun startProbing(gen: Int) {
+        synchronized(sessionLock) {
+            if (!isActive(gen)) return
+            // 旧会话的探测线程先打断，避免重启后 isAlive 挡住新线程启动。
+            probeThread?.interrupt()
+            probeThread = Thread({
+                while (isActive(gen)) {
+                    val list = AppStore.services(this)
+                    if (list.isNotEmpty()) {
+                        val result = mutableMapOf<String, Boolean>()
+                        list.forEach { s ->
+                            val hp = hostPortOf(s) ?: return@forEach
+                            result[s.id] = runCatching {
+                                java.net.Socket().use {
+                                    it.connect(java.net.InetSocketAddress(hp.first, hp.second), 1200)
+                                }
+                                true
+                            }.getOrDefault(false)
                         }
-                        true
-                    }.getOrDefault(false)
+                        synchronized(sessionLock) {
+                            if (isActive(gen)) EtState.serviceStatus = result
+                        }
+                    }
+                    if (!sleepProbe(gen)) break
                 }
-                if (running) EtState.serviceStatus = result
-                Thread.sleep(20000)
+            }, "bintier-probe").also { it.start() }
+        }
+    }
+
+    /** 20 秒探测间隔，按 200ms 切片以便 STOP/RESTART 后立刻退出。 */
+    private fun sleepProbe(gen: Int): Boolean {
+        val until = System.currentTimeMillis() + 20_000
+        while (isActive(gen)) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0) return true
+            try {
+                Thread.sleep(minOf(200L, left))
+            } catch (_: InterruptedException) {
+                return false
             }
-        }, "bintier-probe").also { it.start() }
+        }
+        return false
     }
 
     private fun hostPortOf(srv: ServiceItem): Pair<String, Int>? {
@@ -260,11 +338,17 @@ class EasyTierVpnService : VpnService() {
 
     private data class Addr(val ip: String, val plen: Int, val routes: List<Pair<String, Int>>)
 
-    private fun waitForAddress(inst: String): Addr? {
+    private fun waitForAddress(gen: Int, inst: String): Addr? {
         EtState.log("实例: $inst，等待地址分配")
         for (i in 0 until 40) {
-            if (!running) return null
-            if (i > 0) Thread.sleep(1000)
+            if (!isActive(gen)) return null
+            if (i > 0) {
+                try {
+                    Thread.sleep(1000)
+                } catch (_: InterruptedException) {
+                    return null
+                }
+            }
             val info = EasyTierJNI.collectNetworkInfos(10) ?: continue
             if (i % 10 == 0) Log.d("BinTier", "network info: " + info.take(1200))
             parseInfo(info, inst)?.let { return it }
@@ -274,18 +358,26 @@ class EasyTierVpnService : VpnService() {
     }
 
     /** 连上之后盯着：内核实例没了、或者系统换了网络，就退出去重连。 */
-    private fun watchConnection() {
+    private fun watchConnection(gen: Int) {
         val inst = resolveInstanceName("")
         var prev: Pair<Long, Long>? = readTraffic(inst)
         var lastAt = System.currentTimeMillis()
         var missCount = 0
 
-        while (running) {
-            Thread.sleep(2000)
-            if (!running) return
+        while (isActive(gen)) {
+            try {
+                Thread.sleep(2000)
+            } catch (_: InterruptedException) {
+                return
+            }
+            if (!isActive(gen)) return
 
             if (networkChanged) {
                 EtState.log("网络发生变化，重连")
+                // 内核即将重建，别让 UI 继续显示「已连接」。
+                synchronized(sessionLock) {
+                    if (isActive(gen)) EtState.set(ConnState.Connecting, "网络变化，正在重连")
+                }
                 return
             }
 
@@ -300,22 +392,27 @@ class EasyTierVpnService : VpnService() {
                 continue
             }
             missCount = 0
+            if (!isActive(gen)) return
 
             val now = readTraffic(inst)
             val at = System.currentTimeMillis()
             val dt = ((at - lastAt).coerceAtLeast(1)) / 1000.0
-            if (now != null && prev != null) {
-                EtState.rxRate = (((now.first - prev.first).coerceAtLeast(0)) / dt).toLong()
-                EtState.txRate = (((now.second - prev.second).coerceAtLeast(0)) / dt).toLong()
-                EtState.pushRate(EtState.rxRate, EtState.txRate)
-                updateNotification("已连接 $virtualAddr · ↓${rate(EtState.rxRate)} ↑${rate(EtState.txRate)}")
+            // 写入与 stopAll 的失效段互斥：过期会话不能把速率/通知/节点写回，
+            // 否则 STOP 之后可能把「已连接」常驻通知重新贴回来。
+            synchronized(sessionLock) {
+                if (!isActive(gen)) return
+                if (now != null && prev != null) {
+                    EtState.rxRate = (((now.first - prev.first).coerceAtLeast(0)) / dt).toLong()
+                    EtState.txRate = (((now.second - prev.second).coerceAtLeast(0)) / dt).toLong()
+                    EtState.pushRate(EtState.rxRate, EtState.txRate)
+                    updateNotification("已连接 $virtualAddr · ↓${rate(EtState.rxRate)} ↑${rate(EtState.txRate)}")
+                }
+                // 节点与事件：每 2 秒随心跳一起刷新，详情页直接用。
+                EtState.nodes = parseNodes(node)
+                EtState.events = parseEvents(node)
             }
             prev = now
             lastAt = at
-
-            // 节点与事件：每 2 秒随心跳一起刷新，详情页直接用。
-            EtState.nodes = parseNodes(node)
-            EtState.events = parseEvents(node)
         }
     }
 
@@ -454,11 +551,17 @@ class EasyTierVpnService : VpnService() {
 
     private fun watchNetworks() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
-        // 记下当前默认网络，作为“变化”的基准。
-        runCatching { defaultNetwork = cm.activeNetwork }
+        // 记下当前默认网络，作为“变化”的基准；它不能是自己建立的 VPN。
+        // active 为 null（启动时无网）时显式清空，避免沿用上一会话的基准误报切换。
+        runCatching {
+            defaultNetwork = cm.activeNetwork?.takeUnless { isVpnNetwork(cm, it) }
+        }
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 if (!running) return
+                // 自己建立的 VPN 会成为系统默认网络，这不是“网络切换”：
+                // 不排除它的话，连上后 2 秒内就会被自己触发重连，形成无限循环。
+                if (isVpnNetwork(cm, network)) return
                 val previous = defaultNetwork
                 // 首次回调（previous == null）只是拿到默认网络，不算切换；
                 // 只有默认网络对象真的变了，才说明运营商/Wi-Fi 发生了切换。
@@ -471,8 +574,20 @@ class EasyTierVpnService : VpnService() {
 
             override fun onLost(network: Network) {
                 if (!running) return
+                // VPN 自己的网络接口销毁不算断网。
+                if (isVpnNetwork(cm, network)) return
                 // 掉的正是当前默认网络才算断网；掉别的网络（如某个蜂窝）不影响。
                 if (defaultNetwork == network) {
+                    // 被本服务的 VPN 顶替（网络本身还活着、当前默认是 VPN）不算断网：
+                    // 只清基准，否则连上之后会被自己的 VPN 触发一轮多余重连。
+                    val stillAlive = runCatching { cm.getNetworkCapabilities(network) }.getOrNull() != null
+                    val defaultIsVpn = runCatching {
+                        cm.activeNetwork?.let { isVpnNetwork(cm, it) } == true
+                    }.getOrDefault(false)
+                    if (stillAlive && defaultIsVpn) {
+                        defaultNetwork = null
+                        return
+                    }
                     EtState.log("默认网络断开，准备重连")
                     networkChanged = true
                     defaultNetwork = null
@@ -482,6 +597,12 @@ class EasyTierVpnService : VpnService() {
         runCatching { cm.registerDefaultNetworkCallback(cb) }
         netCallback = cb
     }
+
+    /** 判断网络是不是 VPN 类型（包括本服务自己建立的那一个）。 */
+    private fun isVpnNetwork(cm: ConnectivityManager, network: Network): Boolean =
+        runCatching {
+            cm.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        }.getOrDefault(false)
 
     private fun dotted(v: Int): String = String.format(
         Locale.US, "%d.%d.%d.%d",
@@ -520,18 +641,30 @@ class EasyTierVpnService : VpnService() {
 
     private fun stopAll(keepForeground: Boolean = false) {
         if (!running) return
-        running = false
+        var old: Thread? = null
+        synchronized(sessionLock) {
+            // 代号立即作废：还在跑的老 worker 在锁外检查到过期会自行退出，
+            // 不会再拉起内核或操作 TUN。
+            running = false
+            session++
+            try {
+                EasyTierJNI.stopAllInstances()
+            } catch (e: Exception) {
+                EtState.log("停止内核出错: ${e.message}")
+            }
+            closeTun()
+            defaultNetwork = null
+            old = worker
+            worker = null
+        }
+        old?.interrupt()
+        probeThread?.interrupt()
+        probeThread = null
         EtState.rxRate = 0
         EtState.txRate = 0
         EtState.serviceStatus = emptyMap()
         runCatching { netCallback?.let { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
         netCallback = null
-        try {
-            EasyTierJNI.stopAllInstances()
-        } catch (e: Exception) {
-            EtState.log("停止内核出错: ${e.message}")
-        }
-        closeTun()
         EtState.log("已断开")
         if (EtState.state != ConnState.Failed) EtState.set(ConnState.Idle)
         if (!keepForeground) stopForeground(STOP_FOREGROUND_REMOVE)
