@@ -1,0 +1,135 @@
+# BinTier For Android
+
+[English](README.md) | **简体中文**
+
+> 把手机接进你自己的虚拟内网。一个开关，剩下的不用管。
+
+家里的 NAS、公司的服务器、朋友的开发机，装好之后都像是同一个局域网里的设备。不需要公网 IP，不经过第三方中转，也不需要 root。
+
+从本仓库的 [Releases](/releases) 下载 `BinTier-Android-*.apk` 直接安装。桌面端是同名项目 BinTier，两端共用同一套网络配置与 `bin://` 邀请链接，可以互相导入。
+
+## 为什么用它
+
+**一个开关，不是一堆参数。** 打开 App 就是一个大按钮和当前网络。连上之后首页只多两行：速率和在线设备数。配置项都在「编辑」里，不连网的时候你不需要看它们。
+
+**只接管该接管的那一段。** 手机只把 `10.x` 这类内网地址交给 BinTier，刷视频、点外卖照旧走运营商。想更省心还能用「分应用代理」，只让指定的几个 App 进内网。
+
+**看得见发生了什么。** 详情页把「设备」和「中继服务器」分开列，延迟、丢包、隧道类型一眼可见；流量曲线和内核事件实时刷新；连不上时日志里写的是人话，不是错误码。
+
+**没有账号，没有遥测。** 不需要注册，不收集任何使用数据。网络配置和密钥用 Android Keystore 加密存在本机，密钥不出安全芯片。
+
+## 界面
+
+| | | |
+| --- | --- | --- |
+| ![引导](docs/screenshots/android-onboarding.png) | ![首页](docs/screenshots/android-home.png) | ![网络](docs/screenshots/android-networks.png) |
+| ![新建实例](docs/screenshots/android-new-instance.png) | ![编辑实例](docs/screenshots/android-edit.png) | ![邀请二维码](docs/screenshots/android-qr.png) |
+| ![服务](docs/screenshots/android-services.png) | ![服务器](docs/screenshots/android-servers.png) | ![设置](docs/screenshots/android-settings.png) |
+
+## 功能
+
+### 连接
+
+- 一个开关完成连接/断开，通知栏同步显示状态与实时上下行速率
+- 断线自动重建：内核实例退出或系统网络切换时带退避重试重新连接
+- 首次连接走系统 VPN 授权，之后不再打扰
+
+### 加入网络
+
+| 方式 | 场景 |
+| --- | --- |
+| 扫码 | 桌面端点「分享」出二维码，手机对准即可，无需复制粘贴 |
+| 粘贴链接 | 聊天里收到的 `bin://` 链接，贴进「导入网络」 |
+| 点链接 | 直接在聊天里点 `bin://` 链接，用本 App 打开并自动导入 |
+| 新建 | 场景向导：加入已有网络 / 创建新网络 / 连接服务器节点 / 仅开 SOCKS5 代理 |
+
+### 管理
+
+- 多网络保存与一键切换，编辑、分享、移除
+- 编辑实例的字段与桌面端一一对应，含高级设置五组：传输协议、P2P、性能与系统、网络服务、安全模式
+- 服务器地址簿：常用中继带可达性与延迟探测，可一键导入到实例
+- 服务卡：内网地址按类型（网页 / 远程桌面 / SSH / 共享目录）打开，连接后探测在线状态
+- 成员簿：记录谁能进这张网，按角色区分
+
+### 更新
+
+设置页「检查更新」同时查询 GitHub 与 Gitee 的发布，取版本更高的那条（带安装包的优先），在应用内下载并拉起系统安装器。两个渠道互为备份，哪个通就用哪个。
+
+## 设计
+
+界面按 Material You 的思路做：浅色底、白色大圆角卡片、彩色图标圆、胶囊形主按钮。目标是「打开就知道该干什么」，而不是「功能很多，慢慢找」。
+
+- **简洁**：五个标签页，每个只放一件事。首页除了连接按钮几乎没有别的东西。
+- **美观**：统一 28dp 卡片圆角、按名称散列的柔和图标注色、状态用色块区分（绿=已连接、蓝=进行中、红=失败），不靠文字解释。
+- **流畅**：Compose 状态驱动，数据变化只重绘受影响的部分；内核信息两秒合并刷新一次，详情页开着也不卡。
+
+看得见的细节：空状态会说明下一步该做什么；失败会给原因和重试；操作有反馈（复制成功、导入成功）；危险操作（移除网络）要二次确认。
+
+## 技术
+
+```
+Compose UI  →  VpnService（建 TUN、交出 fd）  →  JNI  →  EasyTier 内核（同进程）
+```
+
+- **内核跑在进程内**：没有独立内核进程，任务管理器里只有一个 `BinTier`；TUN 由 `VpnService` 交出 fd 后交给内核
+- **不碰全局流量**：只对组网网段下发路由，与手机上其它 VPN、系统代理互不冲突
+- **密钥不出硬件**：网络配置经 Android Keystore 的 AES-GCM 加密后落盘
+- **轻量**：APK 约 46 MB，其中 34 MB 是内核的 `.so`；断开后不驻留、不轮询
+
+## 安装
+
+1. 下载 `BinTier-Android-1.0.1.apk`
+2. 允许「安装未知来源应用」
+3. 安装后按引导导入网络
+
+要求：arm64，Android 8.0 及以上。安装包签名指纹 SHA-256：`6e23dc301e275774e419e506ccee6910fba1dd68ff81254b96786e64db32ac60`
+
+> 从 1.0.0 升级：1.0.1 更换了签名密钥，需先卸载旧版再安装（本地配置会清空）。
+
+## 构建
+
+```powershell
+# 只改 Kotlin/Compose
+./build-apk.ps1
+
+# 第一次或内核更新后：交叉编译两个 .so 再出包
+./build-apk.ps1 -BuildKernel
+
+# 出签名 release 包（需要 keystore.properties）
+./build-apk.ps1 -Release
+```
+
+CI 在 `windows-latest` 上按固定 commit 拉 EasyTier、应用 kcp-sys 补丁、交叉编译内核并出包。
+
+<details>
+<summary>交叉编译踩过的坑</summary>
+
+1. `kcp-sys` 在 Android 目标下缺 NDK sysroot，bindgen 连 `<stddef.h>` 都找不到。补丁在 `patches/`，脚本自动应用。
+2. EasyTier 自带 `rust-toolchain.toml`，会切到它 pin 的版本，那版没有 android 目标；构建时用 `RUSTUP_TOOLCHAIN=stable` 顶掉。
+3. NDK 版本要对齐：CI 的 runner 可能预装更新的 NDK，这里固定用 27.2。
+4. 配置字段是 `instance_name`，写错会静默变成 `default`，表现为「内核起来了但一直等不到地址」。
+5. `collectNetworkInfos` 的 JSON 结构是 `{"map": {实例名: {"my_node_info": {"virtual_ipv4": …}}}}`。
+6. 通知权限回调不能调回调用方，否则已授权时自循环，`startVpn()` 永远执行不到。
+7. 编辑页草稿必须是 Compose 状态，普通 data class 改了不触发重组，看起来像「点不动」。
+
+</details>
+
+## 已知限制
+
+- 只接管组网网段。需要全局代理的应用请用「分应用代理」选中它
+- 后台存活受厂商省电策略影响，建议把 BinTier 设为「无限制」并开启「始终开启 VPN」
+- SOCKS5 代理模式只监听 `127.0.0.1`，需要应用自己支持配置代理
+- 内核版本随 APK 发布，没有桌面端那种「内核中心」
+
+## 路线图
+
+- [ ] 诊断包导出（一键把日志与状态打包）
+- [ ] 开机自连
+- [ ] 成员专属邀请与二维码
+- [ ] 配置跨端导出与导入
+
+## 许可
+
+本项目以 [Apache-2.0](LICENSE) 许可发布，含显式专利授权条款，可用于商业项目。
+
+分发包中捆绑的第三方组件（EasyTier 内核、ZXing、AndroidX / Compose 等）适用其各自的上游许可证，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
