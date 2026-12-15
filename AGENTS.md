@@ -168,7 +168,7 @@ $adb = 'D:\dev\android-sdk\platform-tools\adb.exe'
 **已确认的待改进点 / 技术债**
 1. **Gitee 更新通道元数据**：`UpdateChecker` 对 Gitee 的 asset 拿不到 size/digest → 更新页显示 0 MB、下载后不校验。可在发布说明里写 `APK SHA-256: <hex>` 并由 `UpdateChecker` 解析，或在下载完成时显示未知大小；对应 `UpdateChecker.kt` / `UpdateScreen.kt`。
 2. **在线 wiki 滞后**：仓库 `wiki-en/` 已更新到 1.0.2，但 GitHub/Gitee 的在线 Wiki 仓库本次未同步（`scripts/sync-wiki.ps1` 需要本地 wiki clone，当前 D 盘没有）；中文 wiki 源不在本仓库。补齐两端在线 wiki 的 1.0.2 内容与英文界面说明。
-3. **文档截图**：`docs/screenshots/` 与 `wiki-en/images/` 仍是中文旧截图；可补充英文界面截图与 1.0.2 新页面（详情/引导/更新页）。
+3. **文档截图**：`docs/screenshots/`（英文，供默认 README 与同步脚本使用）、`wiki-en/images/`（英文 wiki）与 `docs/screenshots/zh-CN/`（供 `README.zh-CN.md`）已更新为 v1.0.2 真机截图；后续新增页面需同时更新英文与中文两套。
 4. **真机冒烟与英文引导**：1.0.2 最终修复未重新装机验证；英文 Onboarding 因 MIUI `pm clear` 被拒未截图验证（可考虑 debug 钩子重置 onboarding，或临时 `.uitest` 包配合安装确认）。
 5. **导航过渡细节**：壳层 ↔ 二级页切换时 `Scaffold` 的 `padding(padding)` 瞬时变化会让底栏/内容在 ~250ms 过渡中跳一下，可平滑处理或统一 inset。
 6. **测试与 CI**：仅 9 个 JVM 单测，无 `androidTest`/Compose UI 测试；CI（`.github/workflows/ci.yml`）只构建 debug APK 并上传 artifact，可加 lint / unit test / release 流程。

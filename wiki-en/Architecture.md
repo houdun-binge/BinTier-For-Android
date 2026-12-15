@@ -4,9 +4,11 @@ BinTier Android is a thin, single-module Kotlin app around the EasyTier mesh ker
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ Compose UI (MainActivity, Screens, editor, settings)     │
-│        │ reads/writes state                              │
-│ EtState (Compose state holder)  ConfigStore / AppStore   │
+│ Compose UI (shell tabs + NavHost secondary screens)      │
+│        │ collects immutable state                        │
+│ MainViewModel / UiState (StateFlow)  EtState (process)   │
+│        │                                                 │
+│ ConfigStore / AppStore (Keystore-encrypted storage)      │
 │        │ Intents (START / STOP / RESTART)                │
 │ EasyTierVpnService (VpnService, foreground service)      │
 │        │ JNI                                              │
@@ -20,21 +22,25 @@ BinTier Android is a thin, single-module Kotlin app around the EasyTier mesh ker
 
 | File | Responsibility |
 | --- | --- |
-| `MainActivity.kt` | Tabs, dialogs, VPN/notification consent, deep-link handling, actions |
-| `Screens.kt` | Home, Networks, Services, Servers and Settings screens |
+| `MainActivity.kt` | Single activity, bottom-tab shell, Navigation Compose host, dialogs, VPN/notification consent, deep-link handling, debug intents |
+| `Routes.kt` | `@Serializable` typed routes for secondary pages; the five bottom tabs stay shell state |
+| `HomeScreen.kt`, `NetworksScreen.kt`, `ServicesScreen.kt`, `ServersScreen.kt`, `SettingsScreen.kt` | The five tab screens |
+| `MainViewModel.kt` / `UiState.kt` | `AppUiState` and `ConnectionUiState` StateFlows, persistence-backed actions, server-probing lifecycle |
+| `EtState.kt` | Process-shared Compose state written by the VPN service and view models |
+| `AppLanguage.kt` | In-app language selection (Simplified Chinese default, English optional) and localized `Context` helpers |
 | `NewNetworkScreen.kt` | Scenario wizard for creating an instance |
 | `EditScreen.kt` / `InstanceEditor.kt` | Full editor and the TOML parser/renderer |
 | `DetailScreen.kt` | Traffic chart, node list and kernel events |
-| `PerAppScreen.kt` | Per-app proxy selection |
+| `PerAppScreen.kt` / `PerAppViewModel.kt` | Per-app proxy selection and cached app list |
+| `Onboarding.kt` | First-run onboarding flow |
 | `QrScreen.kt` | Invite QR generation |
-| `UpdateScreen.kt` / `UpdateChecker.kt` | Dual-channel update check, download and install |
+| `UpdateScreen.kt` / `UpdateViewModel.kt` / `UpdateChecker.kt` | Dual-channel update check, download and install |
 | `EasyTierVpnService.kt` | Connection lifecycle, TUN, reconnect, monitoring, probing |
-| `EasyTierJNI.kt` | JNI declarations for the EasyTier kernel |
+| `com/easytier/jni/EasyTierJNI.kt` | JNI declarations for the EasyTier kernel |
 | `Invite.kt` | `bin://` invite parsing/generation and TOML construction |
-| `ConfigStore.kt` / `Secure.kt` | Encrypted persistent storage |
+| `ConfigStore.kt` / `Secure.kt` | Encrypted network storage (`Secure` + `ConfigStore`) and app data (`AppStore`) |
 | `Probe.kt` | TCP reachability probe for the address book |
-| `EtState.kt` | Global Compose state and the in-app log |
-| `Theme.kt` | Light/dark palettes, shapes and typography |
+| `Theme.kt`, `Components.kt`, `MotionModifiers.kt`, `Previews.kt` | Design tokens, shared composables, motion helpers and previews |
 
 ## Connection lifecycle
 
@@ -146,9 +152,10 @@ Debug builds accept adb extras on `MainActivity` (useful for layout screenshots)
 ```text
 -e tab home|networks|services|servers|settings
 -e screen perapp|detail|new|update|edit|qr
--e action connect|disconnect|restart
+-e action connect|disconnect|restart|recreate|back
 -e theme system|light|dark
--ez seed true            # insert sample services/servers/members
+-e language zh|en
+-e seed 1                # insert sample services/servers/members
 -ez trusted true         # skip the external-invite confirmation (debug only)
 ```
 

@@ -20,6 +20,8 @@ Download `BinTier-Android-*.apk` from [Releases](https://github.com/houdun-binge
 
 ## Screenshots
 
+English interface screenshots are shown below; Simplified Chinese screenshots are shown in [README.zh-CN.md](README.zh-CN.md) and stored in `docs/screenshots/zh-CN/`.
+
 | | | |
 | --- | --- | --- |
 | ![Onboarding](docs/screenshots/android-onboarding.png) | ![Home](docs/screenshots/android-home.png) | ![Networks](docs/screenshots/android-networks.png) |
@@ -56,6 +58,8 @@ Download `BinTier-Android-*.apk` from [Releases](https://github.com/houdun-binge
 ### Updates
 
 “Check for updates” in Settings queries both GitHub and Gitee releases, prefers a release with an attached APK and then the higher version, downloads it in the app and launches the system installer. The two channels back each other up — whichever is reachable wins.
+
+![Check for updates](docs/screenshots/android-update.png)
 
 ## Design
 

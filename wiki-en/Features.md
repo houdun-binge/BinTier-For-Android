@@ -1,6 +1,6 @@
 # Features
 
-The app has five bottom tabs. This page walks through each of them. Screenshots were captured in Simplified Chinese; the app defaults to Simplified Chinese and lets you switch to English in Settings → Language. The Chinese labels are quoted alongside the English ones.
+The app has five bottom tabs. This page walks through each of them. Screenshots show the English interface; the app defaults to Simplified Chinese and lets you switch to English in Settings → Language. Chinese screenshots live in `docs/screenshots/zh-CN/` in the main repository and are shown in `README.zh-CN.md`.
 
 | Tab (English) | Label in the app | Responsibility |
 | --- | --- | --- |

@@ -158,7 +158,7 @@ Launcher icons are generated from a square source image; the current artwork cam
 ./scripts/sync-wiki.ps1 -Source D:\WorkCode\BinTierForAndroid\wiki-en
 ```
 
-- Pages live in `wiki-en/*.md`; `Home.md` is the English landing page and serves as the GitHub wiki home. Images live in `wiki-en/images/` (the Gitee output rewrites image URLs to the main repository's raw `docs/screenshots/` files).
+- Pages live in `wiki-en/*.md`; `Home.md` is the English landing page and serves as the GitHub wiki home. Images live in `wiki-en/images/` (English copies of `docs/screenshots/`; the Gitee output rewrites image URLs to the main repository's raw `docs/screenshots/` files). Simplified Chinese screenshots live in `docs/screenshots/zh-CN/` and are referenced by `README.zh-CN.md`.
 - The Simplified Chinese pages live alongside the English pages; their landing page is `首页.md`.
 - The sync script maps `Home.md` to `首页.md` for Gitee, so publishing there requires preserving the Chinese home first. The GitHub wiki uses the English home as the default landing page.
 - The wiki repositories must already exist locally and be configured as parameters `-GithubWiki` / `-GiteeWiki`.

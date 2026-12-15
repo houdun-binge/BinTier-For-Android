@@ -20,11 +20,13 @@
 
 ## 界面
 
+下表为简体中文界面截图；英文界面截图见 [README.md](README.md) 与 `docs/screenshots/`。
+
 | | | |
 | --- | --- | --- |
-| ![引导](docs/screenshots/android-onboarding.png) | ![首页](docs/screenshots/android-home.png) | ![网络](docs/screenshots/android-networks.png) |
-| ![新建实例](docs/screenshots/android-new-instance.png) | ![编辑实例](docs/screenshots/android-edit.png) | ![邀请二维码](docs/screenshots/android-qr.png) |
-| ![服务](docs/screenshots/android-services.png) | ![服务器](docs/screenshots/android-servers.png) | ![设置](docs/screenshots/android-settings.png) |
+| ![引导](docs/screenshots/zh-CN/android-onboarding.png) | ![首页](docs/screenshots/zh-CN/android-home.png) | ![网络](docs/screenshots/zh-CN/android-networks.png) |
+| ![新建实例](docs/screenshots/zh-CN/android-new-instance.png) | ![编辑实例](docs/screenshots/zh-CN/android-edit.png) | ![邀请二维码](docs/screenshots/zh-CN/android-qr.png) |
+| ![服务](docs/screenshots/zh-CN/android-services.png) | ![服务器](docs/screenshots/zh-CN/android-servers.png) | ![设置](docs/screenshots/zh-CN/android-settings.png) |
 
 ## 功能
 
@@ -56,6 +58,8 @@
 
 设置页「检查更新」同时查询 GitHub 与 Gitee 的发布，取版本更高的那条（带安装包的优先），在应用内下载并拉起系统安装器。两个渠道互为备份，哪个通就用哪个。
 
+![检查更新](docs/screenshots/zh-CN/android-update.png)
+
 ## 设计
 
 界面按 Material You 的思路做：浅色底、白色大圆角卡片、彩色图标圆、胶囊形主按钮。目标是「打开就知道该干什么」，而不是「功能很多，慢慢找」。
@@ -76,6 +80,10 @@ Compose UI  →  VpnService（建 TUN、交出 fd）  →  JNI  →  EasyTier �
 - **不碰全局流量**：只对组网网段下发路由，与手机上其它 VPN、系统代理互不冲突
 - **密钥不出硬件**：网络配置经 Android Keystore 的 AES-GCM 加密后落盘
 - **轻量**：APK 约 46 MB，其中 34 MB 是内核的 `.so`；断开后不驻留、不轮询
+
+## 语言说明
+
+应用提供简体中文与 English 两套界面。无论系统语言是什么，默认都显示简体中文；可在「设置 → 语言」切换为 English，选择会保存在本机。`README.md` 与 `wiki-en/` 使用英文界面术语，本 README 使用中文原文标签。
 
 ## 安装
 
@@ -130,6 +138,13 @@ CI 在 `windows-latest` 上按固定 commit 拉 EasyTier、应用 kcp-sys 补丁
 - [ ] 开机自连
 - [ ] 成员专属邀请与二维码
 - [ ] 配置跨端导出与导入
+
+## 文档
+
+- [English wiki](https://github.com/houdun-binge/BinTier-For-Android/wiki)：入门、功能、配置参考、架构、隐私、构建与 FAQ
+- 简体中文 wiki：[GitHub](https://github.com/houdun-binge/BinTier-For-Android/wiki/%E9%A6%96%E9%A1%B5) / [Gitee](https://gitee.com/Ru_Liu/BinTier-For-Android/wiki)
+- Wiki 源文件（英文）：[wiki-en/](wiki-en)
+- 开发交接指南：[AGENTS.md](AGENTS.md)
 
 ## 许可
 

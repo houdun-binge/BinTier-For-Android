@@ -16,7 +16,7 @@ Everything is in the app's private storage and is removed on uninstall.
 | --- | --- | --- |
 | Network configurations and secrets | SharedPreferences `bintier` (`cfg_blob`) | AES-256-GCM, key in Android Keystore |
 | Services / members / server book / per-app settings | SharedPreferences `bintier_app` (`app_data`) | Same Keystore key |
-| Onboarding flag, theme mode | SharedPreferences `bintier_app` | Plain values, no secrets |
+| Onboarding flag, theme mode, app language | SharedPreferences `bintier_app` | Plain values, no secrets |
 | Downloaded update APK | `cache/updates/` | Plain file, used only for installation |
 | Runtime log | In memory only | Lost when the process exits |
 

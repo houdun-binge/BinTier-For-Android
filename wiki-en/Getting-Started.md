@@ -4,6 +4,8 @@ This page takes you from a fresh install to a working connection.
 
 ![Onboarding](images/android-onboarding.png)
 
+Screenshots in this wiki use the English interface. The app starts in Simplified Chinese regardless of the system language; switch to English in Settings → Language whenever you like.
+
 ## Prerequisites
 
 At least one other device must already have a network running — for example the desktop BinTier with an instance such as `ccb` — and that device must be able to reach a public relay or connect directly to the phone.

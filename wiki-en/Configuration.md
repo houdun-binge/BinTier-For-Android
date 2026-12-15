@@ -10,7 +10,7 @@ All data stays in the app's private storage and is removed when the app is unins
 | --- | --- | --- |
 | Saved networks (including secrets) | SharedPreferences `bintier`, key `cfg_blob` | AES-256-GCM with an Android Keystore key (`bintier_config_key`) |
 | Services, members, server book, per-app settings | SharedPreferences `bintier_app`, key `app_data` | Same Keystore key |
-| Onboarding flag, theme mode | SharedPreferences `bintier_app` | Plain values (no secrets) |
+| Onboarding flag, theme mode, app language | SharedPreferences `bintier_app` | Plain values (no secrets) |
 | Downloaded update APK | `cache/updates/` | Plain file, only used for installation |
 
 The encrypted blob is a JSON document `{"nets": [{"id", "name", "toml"}], "selected": "id"}`. The 12-byte AES-GCM IV is stored as a prefix of the Base64 blob. Network IDs are `name#<hash>`; importing a network with an existing name replaces it.
