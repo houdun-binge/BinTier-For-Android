@@ -139,6 +139,7 @@ CI runs on `windows-latest`: it fetches EasyTier at a pinned commit, applies the
 - [English wiki](https://github.com/houdun-binge/BinTier-For-Android/wiki) — getting started, features, configuration reference, architecture, privacy, building and FAQ
 - 简体中文 wiki: [GitHub](https://github.com/houdun-binge/BinTier-For-Android/wiki/%E9%A6%96%E9%A1%B5) / [Gitee](https://gitee.com/Ru_Liu/BinTier-For-Android/wiki)
 - Wiki source (English): [wiki-en/](wiki-en)
+- Development handoff and agent guide: [AGENTS.md](AGENTS.md)
 - Code review reports (Chinese): [docs/code-review-2026-12-13.md](docs/code-review-2026-12-13.md) and [docs/code-review-2026-12-12.md](docs/code-review-2026-12-12.md)
 
 ## License

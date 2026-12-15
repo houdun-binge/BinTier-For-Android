@@ -1,0 +1,187 @@
+# AGENTS.md — BinTier For Android 交接与开发指南
+
+> 面向接手开发的 AI/工程师。先读完本文件，再按需读 `README.md`、`README.zh-CN.md` 和 `wiki-en/`。
+> 最后更新：2026-12-15，当前发布版本 **v1.0.2**（versionCode 4）。
+
+## 1. 项目是什么
+
+BinTier For Android 是 [BinTier](https://github.com/houdun-binge/bintier) 桌面端的 Android 客户端：把手机接入用户自己的 EasyTier 虚拟内网。
+Compose UI → `VpnService`（建 TUN、交出 fd）→ JNI → EasyTier 内核（同进程运行，arm64-v8a）。
+
+- 包名 / namespace：`dev.bintier.android`
+- 源码目录：`app/src/main/java/dev/bintier/android/`（全部 UI + 业务，约 29 个 Kotlin 文件）
+- 原生资源：`app/src/main/jniLibs/arm64-v8a/libeasytier_android_jni.so`、`libeasytier_ffi.so`（被 gitignore，本地构建依赖 `build-apk.ps1 -BuildKernel` 生成）
+- 架构标签：Kotlin 2.0.21 · Compose BOM 2024.10.01 · Material3 · AGP 8.7.3 · Gradle 8.9 · minSdk 26 / targetSdk 35 · arm64 only
+- 关键依赖：`navigation-compose 2.8.5`（typed routes + kotlinx.serialization 1.7.3）、`lifecycle-*-compose 2.8.7`、ZXing（扫码）、`appcompat`（zxing 依赖）
+
+## 2. 不可违反的约定（最高优先级）
+
+1. **回复用户用简体中文**；Git commit 标题用英文，正文可中文。
+2. **保留底部导航栏**：用户明确拒绝过侧边栏 / NavigationRail。大屏也只限制内容宽度，不换导航形态。
+3. **每次推送必须同时推 Gitee 与 GitHub**：`origin` 配置了两个 push URL，`git push origin master` 会同时推两边；只推通一边要主动告知用户。
+4. **绝不提交密钥**：`keystore.properties`、`*.jks`、`*.keystore`、`local.properties` 均被 gitignore；release keystore 在 `D:\dev\signing\bintier-android-release.jks`。不要把任何 token、密码写进仓库或提交。
+5. **未经用户明确要求不要发版 / 改版本号 / 建 tag / 改远端历史**。发版流程见第 8 节。
+6. **不要卸载真机上的 `dev.bintier.android`**：机器上装着正式包（含用户本地配置）。调试共存用临时 `applicationIdSuffix = ".uitest"`，验收后必须还原。
+7. 外部动作（发 Release、强推、删除分支/标签）先确认；改完代码必须跑构建 + 单测 + lint 并如实报告结果。
+
+## 3. 本机工具链与常用命令
+
+本机工具链在 D 盘，`build-apk.ps1` 默认路径可用环境变量覆盖：
+
+| 组件 | 路径 / 版本 |
+| --- | --- |
+| JDK | `D:\dev\jdk21` |
+| Android SDK | `D:\dev\android-sdk`（platforms android-35、build-tools 35.0.0、NDK 27.2.12479018） |
+| Gradle | `D:\dev\gradle-8.9\bin\gradle.bat`，`GRADLE_USER_HOME=D:\dev\gradle-home` |
+| adb | `D:\dev\android-sdk\platform-tools\adb.exe` |
+| EasyTier 源码 | `D:\dev\easytier`（仅重建内核时需要） |
+| 真机 | Redmi 2509FPN0BC，序列号 `4a0b1f47`（MIUI/HyperOS） |
+
+```powershell
+# 日常调试包 / 签名 release 包
+./build-apk.ps1                # -> app/build/outputs/apk/debug/app-debug.apk
+./build-apk.ps1 -Release       # -> app/build/outputs/apk/release/app-release.apk（脚本里打印的 unsigned 路径是错的）
+./build-apk.ps1 -BuildKernel   # 改内核或首次：先交叉编译两个 .so
+```
+
+Git Bash 直接跑 Gradle（本会话验证过的写法）：
+
+```bash
+export JAVA_HOME=D:/dev/jdk21 GRADLE_USER_HOME=D:/dev/gradle-home ANDROID_HOME=D:/dev/android-sdk
+D:/dev/gradle-8.9/bin/gradle.bat -p . :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain
+```
+
+- 单测：`app/src/test/java/dev/bintier/android/TomlTest.kt`（当前 6 个 JVM 单测）。
+- `:app:lintDebug` 目前通过；只剩既有警告类别（IconDuplicates / IconLauncherShape / ModifierParameter 等），不要引入新的 lint error。
+- 中英文资源一致性可写脚本校验（`values/strings*.xml` vs `values-en/strings*.xml` 的 key、string/plurals 类型、`%1$s` 占位符、plurals quantity 必须一致）。当前两边各 **393** 个 key。
+
+## 4. 代码地图与数据流
+
+### 入口与导航
+- `MainActivity.kt`：单 Activity、`singleTop`、edge-to-edge；创建 `MainViewModel` 后 `collectAsStateWithLifecycle`；`SharedTransitionLayout` 包 `NavHost`；`Scaffold` 的 `bottomBar` 只在 `ShellRoute` 显示；处理深链、邀请确认弹窗、引导页、Snackbar 队列、debug 意图、`onSaveInstanceState` 恢复 tab 与 `consumedKey`。
+- `Routes.kt`：`@Serializable` typed routes：`ShellRoute`、`DetailRoute`、`PerAppRoute`、`NewNetworkRoute`、`EditRoute(id)`、`ShareQrRoute(netId)`、`UpdateRoute`；`LocalNavController`；`navigatePage()` 统一 `launchSingleTop = true`。
+- 底部五个 Tab（`Tab` enum 定义在 `MainActivity.kt`，label 为 `@StringRes`）：Home / Networks / Services / Servers / Settings。Tab 是壳层状态；其余页面是 NavHost 目的地。
+- 深链：
+  - 邀请：`bin://`、`bineasytier://` → 只进确认弹窗，确认后才写入。
+  - 应用内：`bintier://detail`、`bintier://settings`（与邀请 scheme 分开）。
+  - 去重：`consumedKey = linkKey(raw/uri)`（SHA-256），在 `onCreate` 从 `savedInstanceState` 恢复；邀请确认/取消与深链处理都会写入；`onNewIntent` 收到带 data 的新 Intent 时清空 `consumedKey`（视为新的用户动作）。
+  - `bintier://settings` 会清空 `pendingRoute`，避免引导结束后的排队详情页覆盖设置页。
+
+### 状态层（重要）
+- `EtState.kt`：进程级可变状态（Compose `mutableStateOf`）。**VpnService 写运行态（state/detail/nodes/events/rates/history/networkName），ViewModel 写业务数据**（networks/services/servers/members/perApp/theme/logsExpanded/pendingImport/tab）。还有 `notices` 队列（Snackbar 串行消费，带 action 的撤销提示不丢）和 `logs`。
+- `UiState.kt`：`AppUiState`（tab、themeMode、networks、selectedId、networkName、services、servers、members、perAppMode、allowedApps、logsExpanded、serverStatus、serverProbing、派生 `hasConfig`）与 `ConnectionUiState`（state、detail、nodes、events、rxRate/txRate、rxHistory/txHistory、serviceStatus、logs）。
+- `MainViewModel.kt`：`AndroidViewModel`；`init { refreshFromStores() }` 必须在 `appState`/`connection` 初始化之前；两个 `snapshotFlow { snapshot }.stateIn(viewModelScope, SharingStarted.Eagerly, snapshot)`。动作：`importInvite`、`selectNetwork`、`removeNetwork`、`add/removeMember`、`add/removeService`、`add/removeServer`、`copyServer`、`setPerApp`、`setTab`、`setTheme`、`setLogsExpanded`、`startServerProbing`/`stopServerProbing`/`restartProbingIfActive`（20s 循环，`Dispatchers.IO`）。
+- **约定**：`*Screen.kt` 只接收不可变状态 + 回调，不直接读写 `EtState` 业务字段；目前只允许诊断 `EtState.log/notice` 残留。
+- `PerAppViewModel.kt`：`ensureLoaded()` 仅首次加载，旋转复用缓存列表（不要改回无条件 `reload()`）。
+- `UpdateViewModel.kt`：检查更新/下载状态机（`UpdateState`）；`downloadInFlight` 原子闸门防止两个下载写同一缓存包。
+
+### 页面与组件
+- 页面：`HomeScreen.kt`、`NetworksScreen.kt`、`DetailScreen.kt`、`ServicesScreen.kt`、`ServersScreen.kt`、`SettingsScreen.kt`、`EditScreen.kt`、`NewNetworkScreen.kt`、`QrScreen.kt`、`PerAppScreen.kt`、`UpdateScreen.kt`、`Onboarding.kt`。
+- 公共：`Components.kt`（`AppCard`、`IconBubble`、`GhostButton`、`TwoFieldDialog`、`StatusChip` 等）、`Theme.kt`（浅色/深色 token、`Accent`、`Danger`、`OkGreen` 等）、`MotionModifiers.kt`（`pressScale()`）、`Previews.kt`（浅/深色画廊 + 整页 @Preview）。
+- 共享元素：首页网络头像与详情页页头 `IconBubble` 使用 `Modifier.sharedElement(rememberSharedContentState("network_avatar"), animatedVisibilityScope)`（Home/Detail 参数 `sharedScope`/`animatedScope` 可空以便预览）。
+
+### 数据与配置
+- `Secure.kt`：`Secure`（Android Keystore AES-GCM 加解密）以及 `ConfigStore`（加密存储网络列表/选中项，key blob 在 SharedPreferences）和 `AppStore`（services/servers/members/theme/perApp/onboarding）。
+- `Invite.kt`：`toToml()`（`bin://` base64url JSON 或手写 TOML，统一改 `instance_name = "android"`；**末尾用 `networkNameOf(it) != null` 拒绝空/缺失网络名**）；`networkNameOf()` 返回 `String?`（缺失或空白为 null）；`toLink()` 空白网络名返回 null；`renderToml()`、`socks5Port()`。
+- `InstanceEditor.kt`：`Draft`、`InstanceToml.parse()`/`render()`。正则键名必须允许数字：`[a-z0-9_]+`（否则 `ipv4`、`socks5`、`enable_ipv6` 解析丢失）。`[flags]` 与顶层字段按 section 区分。
+- `EditScreen.kt` 草稿 Saver 通过 `Secure.encrypt/decrypt` 保存，Bundle 不放明文密钥。
+- `ConfigStore.add()` 会选中新网络；从 1.0.2 起，**连接中导入新网络、保存当前网络编辑**都会在 `MainActivity` 触发 `ACTION_RESTART`，保证内核与 UI 选中一致；改动这块时不要破坏。
+- `Probe.kt`：服务器 TCP/UDP 可达性与延迟探测。
+- `EasyTierVpnService.kt`：前台服务（`specialUse`）；`startAll/stopAll/restartAll` 用 `sessionLock` + `session` 代号保证过期 worker 不覆盖新会话；`supervise` 断线退避重试；`watchNetworks`/`watchConnection`；SOCKS5 代理模式不建 TUN；分应用白名单；通知本地化；连接状态 `detail` 用 `R.string.service_detail_*`；`stopAll` 与重连转换时清空 `EtState.nodes/events`（避免详情页显示上一会话离线节点）。
+
+### 更新
+- `UpdateChecker.kt`：同时查 Gitee 与 GitHub 的 `releases/latest`；有 APK 的优先，再比数字版本；GitHub asset 带 `digest`（sha256）可校验完整性；下载到 `cacheDir/updates`，经 FileProvider 拉起系统安装器。
+
+### 国际化（i18n）
+- 默认 `res/values`（简体中文）+ `res/values-en`（English），按文件拆分为 `strings_app/detail/edit/home/networks/new_network/secondary/servers/service/services/settings.xml`（另有 `strings.xml` 放 `app_name`）。
+- 跟随系统或按应用语言（Android 13+ per-app locale）；其他语言回退中文。
+- 文案用 `stringResource` / `pluralStringResource`；`Tab`、`NewNetworkScreen.Scene` 持有 `@StringRes`。不要在 composable 外调用 `stringResource`（ViewModel/Service 用 `getString`）。
+- 诊断日志 `EtState.log` 仍为中文（有意保留，见第 9 节）。
+
+## 5. 真机验证（MIUI 限制与 debug 钩子）
+
+真机会拒绝 `adb shell input`（INJECT_EVENTS）、`pm clear`、`wm density/size`、`settings put user_rotation` 等，因此 UI 验收依赖仅 debug 包生效的 `applyDebugIntent`：
+
+```powershell
+$adb = 'D:\dev\android-sdk\platform-tools\adb.exe'
+# 落到某个 Tab / 二级页面 / 主题
+& $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es tab Settings
+& $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es screen detail
+& $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es theme dark
+# 动作：connect / disconnect / restart / recreate（等价旋转重建）/ back
+& $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es action connect
+# 灌入示例数据：--es seed 1
+# 直接信任邀请链接（绕过弹窗）：-a android.intent.action.VIEW -d "bin://..." --ez trusted true
+# app 级英文：& $adb -s 4a0b1f47 shell cmd locale set-app-locales dev.bintier.android --locales en-US
+```
+
+- `screen`: `detail | perapp | new | update | edit | qr`
+- 调试意图只在 `BuildConfig.DEBUG` 生效；`onCreate` 只在 `savedInstanceState == null` 时应用（避免旋转重放）。
+- 截图：`adb exec-out screencap -p -d <displayId>`；唤醒：`adb shell cmd power wakeup`。
+- 正式包 `dev.bintier.android` 已装且签名不同：验证 debug 时临时在 `app/build.gradle.kts` 的 debug buildType 加 `applicationIdSuffix = ".uitest"`，验收后**必须删除并重打正常 debug/release 包**。
+- 最近一次（2026-12-15）尝试用 `.uitest` 包安装时 MIUI 返回 `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`（需要解锁/在手机上确认安装），因此 1.0.2 最终修复未重新上真机走查；之后的改动仍需补真机验证。
+
+## 6. 发版流程（发版前先征得用户同意）
+
+主清单见 `wiki-en/Building-and-Releases.md`，要点：
+
+1. 改 `app/build.gradle.kts` 的 `versionCode`（每次 +1）与 `versionName`；同步 `README.md`、`README.zh-CN.md`、`wiki-en/` 里的版本/下载名/更新说明。
+2. `./build-apk.ps1 -Release`（或 gradle `:app:assembleRelease`），确认 `keystore.properties` 存在。
+3. 用 build-tools 35 校验：
+   - `aapt2 dump badging app/build/outputs/apk/release/app-release.apk` → 版本号、`arm64-v8a`
+   - `apksigner verify --verbose --print-certs ...`（Windows 下需先 `set JAVA_HOME=D:\dev\jdk21`）
+   - 签名证书 SHA-256：`6e23dc301e275774e419e506ccee6910fba1dd68ff81254b96786e64db32ac60`（1.0.1 起沿用）
+4. 用新 APK 替换 `dist/BinTier-Android-<version>.apk`（只保留最新版；`dist/*.apk` 被 gitignore 例外追踪），记录 SHA-256。
+5. 提交（`release: vX.Y.Z ...`），打附注标签 `vX.Y.Z`，`git push origin master vX.Y.Z` 推双远端。
+6. 建 GitHub Release：`gh release create vX.Y.Z dist/BinTier-Android-X.Y.Z.apk --repo houdun-binge/BinTier-For-Android --title "BinTier Android vX.Y.Z" --notes-file <notes>`。
+7. 建 Gitee Release（需要用户提供 Gitee 私人令牌，用完提醒用户撤销）：
+   - `POST https://gitee.com/api/v5/repos/Ru_Liu/BinTier-For-Android/releases`，form 字段 `access_token/tag_name/name/body/prerelease=false/target_commitish=master`。
+   - 上传附件 `POST .../releases/{id}/attach_files`：**`access_token` 必须放在 query string**（`?access_token=...`），放在 multipart form 里会 401；文件字段名 `file`。
+8. 校验：两个渠道 `releases/latest` 都返回新 tag；下载 APK 核对 SHA-256（GitHub 也可用 API 的 asset `digest`；本机直连 GitHub 下载可能极慢）。
+9. 注意：Gitee 的 `releases/latest` 返回的 asset 没有 `size`、`digest` 字段（1.0.1 起如此），导致应用内更新对 Gitee 包显示 0 MB 且跳过 SHA-256 校验（见第 9 节待改进）。
+
+### 远端历史说明
+- `origin` = Gitee（fetch） + 双 push URL（Gitee HTTPS、GitHub SSH）；`github` = GitHub SSH。
+- Gitee 的 master 历史上是同一份树、作者为 `BinTier Dev <dev@bintier.local>` 的镜像历史，与 GitHub（`RuLiu`）无共同祖先。1.0.2 推送时用 `git merge -s ours --allow-unrelated-histories origin/master` 生成合并提交 `2bf03f3` 保留双方历史；现在两远端 master 都在 `2bf03f3`，后续正常 `git push origin master` 即可 fast-forward。如果再次分叉，先 `git fetch origin master` 比较树内容再决定合并/协调，不要直接 force push。
+
+## 7. 当前进度（2026-12-15）
+
+- **v1.0.2 已发布**：Gitee Release id `1456226`、GitHub Release `v1.0.2`，两边都挂着 `BinTier-Android-1.0.2.apk`（48,558,237 字节，SHA-256 `4b2fac28cbb869f98aa793698c88c6fa0652ec6b438c0be1b38458f58575ba31`，已下载/摘要校验）；含 1.0.2 的合并提交 `2bf03f3` 已推到两远端，标签 `v1.0.2` = `5f15f44`（在其上仅追加了交接文档 `AGENTS.md`）。
+- **1.0.2 包含的主要工作**：
+  - 英文界面（i18n 资源 393 key × 中英；跟随系统/per-app locale；plurals；英文溢出换行）
+  - 状态层重构（`MainViewModel` + `StateFlow`，所有 Tab/二级页状态与回调提升）
+  - Navigation Compose 类型化路由（保留底部栏）+ `bintier://detail` / `bintier://settings` 深链 + SharedTransitionLayout 头像过渡
+  - 整页 `@Preview` + JVM 单测
+  - 两轮独立审查修复：连接中导入/保存当前网络自动重启隧道；断开/重连清空节点与事件；深链/取消邀请弹窗旋转不重放；空白网络名邀请统一拒绝；含数字 TOML 键名解析；服务类型/成员角色 chips 用 `FlowRow`；服务器探测跟随前后台生命周期；分应用旋转不重读图标。
+- 2026-12-14 之前的 P0/P1/P2 UI/UX 优化、深色主题、图标、无障碍、状态恢复均已完成，记录见 `docs/ui-ux-optimization-2026-12-14.md`。
+
+## 8. 下一步可做的任务（按优先级建议）
+
+**路线图（README / wiki-en/Home.md 未勾选）**
+- [ ] 诊断包导出（日志 + 状态打包）
+- [ ] 开机自动连接（注意 Android 的 VPN always-on 与厂商后台限制，需用户明确开启）
+- [ ] 按成员的邀请与二维码（目前只有整网邀请）
+- [ ] 跨平台配置导出/导入（桌面端互通；注意密钥不要明文落盘）
+
+**已确认的待改进点 / 技术债**
+1. **Gitee 更新通道元数据**：`UpdateChecker` 对 Gitee 的 asset 拿不到 size/digest → 更新页显示 0 MB、下载后不校验。可在发布说明里写 `APK SHA-256: <hex>` 并由 `UpdateChecker` 解析，或在下载完成时显示未知大小；对应 `UpdateChecker.kt` / `UpdateScreen.kt`。
+2. **在线 wiki 滞后**：仓库 `wiki-en/` 已更新到 1.0.2，但 GitHub/Gitee 的在线 Wiki 仓库本次未同步（`scripts/sync-wiki.ps1` 需要本地 wiki clone，当前 D 盘没有）；中文 wiki 源不在本仓库。补齐两端在线 wiki 的 1.0.2 内容与英文界面说明。
+3. **文档截图**：`docs/screenshots/` 与 `wiki-en/images/` 仍是中文旧截图；可补充英文界面截图与 1.0.2 新页面（详情/引导/更新页）。
+4. **真机冒烟与英文引导**：1.0.2 最终修复未重新装机验证；英文 Onboarding 因 MIUI `pm clear` 被拒未截图验证（可考虑 debug 钩子重置 onboarding，或临时 `.uitest` 包配合安装确认）。
+5. **导航过渡细节**：壳层 ↔ 二级页切换时 `Scaffold` 的 `padding(padding)` 瞬时变化会让底栏/内容在 ~250ms 过渡中跳一下，可平滑处理或统一 inset。
+6. **测试与 CI**：仅 6 个 JVM 单测，无 `androidTest`/Compose UI 测试；CI（`.github/workflows/ci.yml`）只构建 debug APK 并上传 artifact，可加 lint / unit test / release 流程。
+7. **构建脚本**：`build-apk.ps1 -Release` 成功后打印的是 `app-release-unsigned.apk` 路径，实际签名产物是 `app-release.apk`，建议修正提示。
+8. **日志语言**：`EtState.log` 诊断日志仍硬编码中文，英文界面下运行日志是中文；是否本地化需产品决定（至少不要把用户可见状态写入日志）。
+9. **应用内语言选择**：目前只有跟随系统/per-app locale，没有应用内语言设置；如需要可在设置页加语言项。
+10. **备份/迁移**：`ConfigStore` 单 blob 加密存储，无导出/迁移；改存储结构时注意旧数据兼容。
+
+**已知限制（非 bug，见 README）**：只路由内网网段；后台存活依赖厂商省电策略；SOCKS5 仅监听 `127.0.0.1`；内核随 APK 打包，无“内核中心”。
+
+## 9. 文档索引
+
+- `README.md`（英文默认）/ `README.zh-CN.md`：功能、安装、构建、路线图
+- `wiki-en/`：英文 wiki 源（Home / Getting-Started / Features / Configuration / Architecture / Design / Privacy-and-Security / Building-and-Releases / FAQ）
+- `docs/code-review-2026-12-12.md`、`docs/code-review-2026-12-13.md`：历史代码审查（含已修复项，读作背景）
+- `docs/ui-ux-optimization-2026-12-14.md`：UI/UX 审查与优化方案
+- `scripts/ci-build.ps1`：CI 内核交叉编译 + 构建；`scripts/sync-wiki.ps1`：wiki 同步脚本（需本地 wiki clone）
+- 历史会话结论：本文件已覆盖当前状态，无需再翻旧聊天记录。
