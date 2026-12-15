@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="servers_title">服务器</string>
+    <string name="servers_subtitle">公共节点地址簿</string>
+    <string name="servers_empty_title">地址簿是空的</string>
+    <string name="servers_empty_body">把常用中继写在这里，方便复制到邀请链接里。</string>
+    <string name="servers_copy_action">复制 %1$s</string>
+    <string name="servers_unreachable">不可达</string>
+    <string name="servers_unprobeable">不可探测</string>
+    <string name="servers_probing">探测中</string>
+    <string name="servers_remove">移除服务器 %1$s</string>
+    <string name="servers_add_button">添加地址</string>
+    <string name="servers_add_dialog_title">添加服务器</string>
+    <string name="servers_add_dialog_address">地址（tcp://host:port）</string>
+    <string name="servers_add_dialog_note">备注（可选）</string>
+</resources>

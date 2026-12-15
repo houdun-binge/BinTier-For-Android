@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_back">Back</string>
+    <string name="edit_title">Edit %1$s</string>
+    <plurals name="edit_error_summary">
+        <item quantity="one">Fix %1$d issue</item>
+        <item quantity="other">Fix %1$d issues</item>
+    </plurals>
+
+    <string name="edit_section_basic">Basic info</string>
+    <string name="edit_field_name">Name</string>
+    <string name="edit_field_network_name">Network name</string>
+    <string name="edit_field_network_secret">Network secret</string>
+    <string name="edit_helper_secret_blank">Leave blank to keep current</string>
+
+    <string name="edit_section_virtual_ip">Virtual address</string>
+    <string name="edit_dhcp_auto">Auto (DHCP)</string>
+    <string name="edit_dhcp_manual">Manual</string>
+    <string name="edit_field_virtual_ip">Virtual address</string>
+
+    <string name="edit_section_mode">Networking mode</string>
+    <string name="edit_mode_tun">TUN network</string>
+    <string name="edit_mode_proxy">No-TUN proxy</string>
+    <string name="edit_mode_relay">Relay only</string>
+    <string name="edit_mode_tun_desc">Creates a virtual adapter so any app can reach the intranet directly.</string>
+    <string name="edit_mode_proxy_desc">Runs SOCKS5 on this device only, without a virtual adapter.</string>
+    <string name="edit_mode_relay_desc">Relays traffic only; does not take part in the data plane.</string>
+    <string name="edit_field_socks5_port">SOCKS5 port</string>
+
+    <string name="edit_section_servers">Servers and subnets</string>
+    <string name="edit_field_server_addresses">Server addresses (one per line)</string>
+    <string name="edit_address_book_empty">Address book is empty</string>
+    <string name="edit_pick_from_address_book_count">Pick from address book (%1$d)</string>
+    <string name="edit_hint_add_relay">Add common relays on the Servers tab</string>
+    <string name="edit_field_proxy_cidrs">Proxy subnets (one CIDR per line)</string>
+
+    <string name="edit_section_listen">Listening</string>
+    <string name="edit_field_tcp_listen">TCP listen</string>
+    <string name="edit_field_udp_listen">UDP listen</string>
+    <string name="edit_field_wireguard">WireGuard (0=off)</string>
+    <string name="edit_toggle_ws_listen">WebSocket listen</string>
+    <string name="edit_toggle_latency_first">Prefer low latency</string>
+    <string name="edit_toggle_private_mode">Private mode</string>
+
+    <string name="edit_action_collapse_advanced">Collapse advanced settings</string>
+    <string name="edit_action_expand_advanced">Expand advanced settings</string>
+    <string name="edit_state_expanded">Expanded</string>
+    <string name="edit_state_collapsed">Collapsed</string>
+    <string name="edit_more_advanced">More advanced settings</string>
+    <string name="edit_collapse">Collapse</string>
+    <string name="edit_expand">Expand</string>
+
+    <string name="edit_section_transport">Transport protocol</string>
+    <string name="edit_toggle_enable_encryption">Enable encryption</string>
+    <string name="edit_field_encryption">Encryption algorithm</string>
+    <string name="edit_field_default_protocol">Default protocol (tcp/udp/ws/wg)</string>
+
+    <string name="edit_flag_enable_kcp_proxy">Enable KCP proxy</string>
+    <string name="edit_flag_disable_kcp_input">Disable KCP input</string>
+    <string name="edit_flag_enable_quic_proxy">Enable QUIC proxy</string>
+    <string name="edit_flag_disable_quic_input">Disable QUIC input</string>
+    <string name="edit_flag_disable_relay_quic">Disable QUIC relay</string>
+    <string name="edit_flag_relay_foreign_kcp">Allow relaying KCP from other networks</string>
+    <string name="edit_flag_relay_foreign_quic">Allow relaying QUIC from other networks</string>
+
+    <string name="edit_section_p2p">P2P connection</string>
+    <string name="edit_flag_p2p_only">P2P only</string>
+    <string name="edit_flag_need_p2p">Require P2P</string>
+    <string name="edit_flag_lazy_p2p">Lazy P2P</string>
+    <string name="edit_flag_disable_p2p">Disable P2P</string>
+    <string name="edit_flag_disable_udp_hole_punching">Disable UDP hole punching</string>
+    <string name="edit_flag_disable_tcp_hole_punching">Disable TCP hole punching</string>
+    <string name="edit_flag_disable_upnp">Disable UPnP</string>
+    <string name="edit_flag_disable_sym_hole_punching">Disable symmetric NAT hole punching</string>
+    <string name="edit_flag_relay_all_peer_rpc">Relay RPC packets</string>
+    <string name="edit_flag_bind_device">Use physical NIC only</string>
+
+    <string name="edit_section_perf">Performance and system</string>
+    <string name="edit_toggle_multi_thread">Enable multithreading</string>
+    <string name="edit_toggle_smoltcp">Use userspace stack</string>
+    <string name="edit_toggle_ipv6">Enable IPv6</string>
+    <string name="edit_field_mtu">MTU</string>
+    <string name="edit_field_tun_dev_name">TUN device name</string>
+    <string name="edit_helper_random_if_blank">Leave blank for random</string>
+
+    <string name="edit_section_network_services">Network services</string>
+    <string name="edit_toggle_exit_node">Enable exit node</string>
+    <string name="edit_toggle_system_forward">System forwarding</string>
+    <string name="edit_toggle_magic_dns">Enable magic DNS</string>
+    <string name="edit_field_whitelist">Network whitelist</string>
+    <string name="edit_helper_whitelist">* means unlimited</string>
+
+    <string name="edit_section_security">Secure mode</string>
+    <string name="edit_toggle_secure_mode">Enable secure mode (zero-trust / Noise)</string>
+    <string name="edit_field_private_key">Node private key</string>
+    <string name="edit_helper_private_key">Base64; leave blank for random</string>
+
+    <string name="edit_cancel">Cancel</string>
+    <plurals name="edit_fix_count">
+        <item quantity="one">Fix %1$d issue</item>
+        <item quantity="other">Fix %1$d issues</item>
+    </plurals>
+    <string name="edit_save">Save changes</string>
+
+    <string name="edit_discard_title">Discard changes?</string>
+    <string name="edit_discard_message">You have unsaved changes that will be lost if you go back.</string>
+    <string name="edit_discard_confirm">Discard</string>
+    <string name="edit_continue_editing">Keep editing</string>
+
+    <string name="edit_pick_from_address_book">Pick from address book</string>
+    <string name="edit_unreachable">Unreachable</string>
+    <string name="edit_unprobeable">Cannot probe</string>
+    <string name="edit_add">Add</string>
+
+    <string name="edit_field_required">%1$s (required)</string>
+    <string name="edit_hide_field">Hide %1$s</string>
+    <string name="edit_show_field">Show %1$s</string>
+
+    <string name="edit_err_name_required">Name cannot be empty</string>
+    <string name="edit_err_network_required">Network name cannot be empty</string>
+    <string name="edit_err_ip_required">Enter a virtual address</string>
+    <string name="edit_err_ip_invalid">Invalid virtual address format</string>
+    <string name="edit_err_port_range_required">Port must be 1–65535</string>
+    <string name="edit_err_port_range_optional">Port must be 0–65535</string>
+    <string name="edit_err_mtu_range">MTU must be between 576 and 1500</string>
+</resources>

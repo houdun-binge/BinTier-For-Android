@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">设置</string>
+
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_theme_label">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+
+    <string name="settings_section_connection">连接</string>
+    <string name="settings_per_app_title">分应用代理</string>
+    <plurals name="settings_per_app_selected">
+        <item quantity="one">仅 %1$d 个 App 走内网</item>
+        <item quantity="other">仅 %1$d 个 App 走内网</item>
+    </plurals>
+    <string name="settings_per_app_all">全部应用都能访问内网</string>
+    <string name="settings_per_app_open">打开分应用代理</string>
+    <string name="settings_auto_reconnect">自动重连</string>
+    <string name="settings_auto_reconnect_value">网络切换后自动恢复（始终开启）</string>
+
+    <string name="settings_section_core">内核</string>
+    <string name="settings_core_version">内核版本</string>
+    <string name="settings_core_version_value">EasyTier 2.7.1（随 App 内置）</string>
+    <string name="settings_run_mode">运行模式</string>
+    <string name="settings_run_mode_value">进程内运行，无需 root</string>
+
+    <string name="settings_section_diagnostics">诊断</string>
+    <string name="settings_logs_title">运行日志</string>
+    <string name="settings_logs_expand_label">展开运行日志</string>
+    <string name="settings_logs_collapse_label">收起运行日志</string>
+    <string name="settings_logs_expand">展开</string>
+    <string name="settings_logs_collapse">收起</string>
+
+    <string name="settings_section_about">关于</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_version_current">当前 v%1$s</string>
+    <string name="settings_app_desc">手机端组网客户端</string>
+    <string name="settings_data_storage">数据存储</string>
+    <string name="settings_data_storage_value">配置与密钥经 Android Keystore 加密</string>
+</resources>

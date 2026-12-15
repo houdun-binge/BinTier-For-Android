@@ -101,8 +101,8 @@ Current release certificate SHA-256:
 
 Set both values in `app/build.gradle.kts`:
 
-- `versionCode` — currently `3` for 1.0.1; must increase for every published release.
-- `versionName` — currently `1.0.1`.
+- `versionCode` — currently `4` for 1.0.2; must increase for every published release.
+- `versionName` — currently `1.0.2`.
 
 The in-app updater compares numeric version segments, so a new release must have a higher `versionName` through the update check.
 
@@ -121,11 +121,11 @@ The in-app updater compares numeric version segments, so a new release must have
 If a tag must be moved (for example, replacing an asset with a rebuilt APK under the same version), force-update the annotated tag and push it explicitly:
 
 ```powershell
-git tag -f -a v1.0.1 -m "v1.0.1"
-git push --force origin refs/tags/v1.0.1
+git tag -f -a v1.0.2 -m "v1.0.2"
+git push --force origin refs/tags/v1.0.2
 ```
 
-> Same-version replacement does not notify existing users: the app only prompts when the release version is higher than the installed one. To reach users who already installed 1.0.1, publish a new version (for example 1.0.2).
+> Same-version replacement does not notify existing users: the app only prompts when the release version is higher than the installed one. To reach users who already installed 1.0.2, publish a new version (for example 1.0.3).
 
 ## In-app update channels
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_subtitle">Get your phone into the network</string>
+    <string name="home_no_network_title">No network yet</string>
+    <string name="home_no_network_body">Import the invite link from the desktop app in Networks first.</string>
+    <string name="home_import">Import</string>
+    <string name="home_view_details">View connection details</string>
+    <string name="home_connecting_ellipsis">Connecting…</string>
+    <string name="home_connect_failed">Connection failed</string>
+    <string name="home_idle_hint">Tap the button below to connect</string>
+    <string name="home_devices_relays_separator">%1$s · %2$s</string>
+    <plurals name="home_device_count">
+        <item quantity="one">%1$d device</item>
+        <item quantity="other">%1$d devices</item>
+    </plurals>
+    <plurals name="home_relay_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="other">%1$d relays</item>
+    </plurals>
+    <string name="home_metric_down">Down</string>
+    <string name="home_metric_up">Up</string>
+    <string name="home_view_logs">View logs</string>
+    <string name="home_connecting">Connecting…</string>
+    <string name="home_cancel_connect">Cancel connection</string>
+    <string name="home_disconnect">Disconnect</string>
+    <string name="home_retry">Retry</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_status_connected">Connected</string>
+    <string name="home_status_connecting">Connecting</string>
+    <string name="home_status_failed">Failed</string>
+    <string name="home_status_idle">Not connected</string>
+    <string name="home_action_save">Save</string>
+    <string name="home_action_cancel">Cancel</string>
+</resources>

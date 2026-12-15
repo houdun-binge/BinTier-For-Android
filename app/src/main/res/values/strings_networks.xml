@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="networks_title">网络</string>
+    <string name="networks_subtitle">导入、切换与分享</string>
+    <string name="networks_my_networks">我的网络</string>
+    <string name="networks_current">当前网络</string>
+    <string name="networks_tap_to_switch">点按切换</string>
+    <string name="networks_edit">编辑</string>
+    <string name="networks_share">分享</string>
+    <string name="networks_remove">移除</string>
+    <string name="networks_import">导入网络</string>
+    <string name="networks_scan_join">扫码加入</string>
+    <string name="networks_new">新建网络</string>
+    <string name="networks_members">成员备忘</string>
+    <string name="networks_collapse_members">收起成员备忘</string>
+    <string name="networks_expand_members">展开成员备忘</string>
+    <string name="networks_no_members">还没有成员记录</string>
+    <plurals name="networks_member_count">
+        <item quantity="one">%1$d 位成员</item>
+        <item quantity="other">%1$d 位成员</item>
+    </plurals>
+    <string name="networks_members_local_only">仅保存在本机，不控制入网权限</string>
+    <string name="networks_collapse">收起</string>
+    <string name="networks_expand">展开</string>
+    <string name="networks_access_hint">真正能否入网由网络名与密钥决定。</string>
+    <string name="networks_member_role_note">备注 · %1$s</string>
+    <string name="networks_remove_member_cd">移除成员 %1$s</string>
+    <string name="networks_add_member">添加成员记录</string>
+    <string name="networks_remove_net_title">移除网络</string>
+    <string name="networks_remove_net_body">「%1$s」的网络配置和密钥会从本机删除，无法恢复。</string>
+    <string name="networks_cancel">取消</string>
+    <string name="networks_import_hint">粘贴桌面端「分享」生成的 bin:// 链接，或直接贴 TOML。</string>
+    <string name="networks_invite_label">邀请链接或 TOML</string>
+    <string name="networks_invalid_invite">不是有效的邀请链接或 TOML</string>
+    <string name="networks_network_name">网络「%1$s」</string>
+    <string name="networks_paste_clipboard">从剪贴板粘贴</string>
+    <string name="networks_import_action">导入</string>
+    <string name="networks_add_member_body">只保存在本机，方便记住谁被你拉进了网，不影响入网权限。</string>
+    <string name="networks_name_label">名字</string>
+    <string name="networks_role_label">备注标签</string>
+    <string name="networks_save">保存</string>
+    <string name="networks_remove_member_title">移除成员</string>
+    <string name="networks_remove_member_body">「%1$s」只会从本机成员备忘里删除，不影响对方入网。</string>
+    <string name="networks_role_owner">负责人</string>
+    <string name="networks_role_family">家人</string>
+    <string name="networks_role_colleague">同事</string>
+    <string name="networks_role_guest">访客</string>
+</resources>

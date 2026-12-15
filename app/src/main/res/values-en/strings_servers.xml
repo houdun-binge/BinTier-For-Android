@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="servers_title">Servers</string>
+    <string name="servers_subtitle">Public node address book</string>
+    <string name="servers_empty_title">Address book is empty</string>
+    <string name="servers_empty_body">Save your frequently used relays here so they\'re easy to copy into invite links.</string>
+    <string name="servers_copy_action">Copy %1$s</string>
+    <string name="servers_unreachable">Unreachable</string>
+    <string name="servers_unprobeable">Not probeable</string>
+    <string name="servers_probing">Probing</string>
+    <string name="servers_remove">Remove server %1$s</string>
+    <string name="servers_add_button">Add address</string>
+    <string name="servers_add_dialog_title">Add server</string>
+    <string name="servers_add_dialog_address">Address (tcp://host:port)</string>
+    <string name="servers_add_dialog_note">Note (optional)</string>
+</resources>

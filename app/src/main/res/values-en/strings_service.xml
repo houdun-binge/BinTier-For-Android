@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_channel_name">Network status</string>
+    <string name="service_notif_connecting">Connecting…</string>
+    <string name="service_notif_socks5_proxy">SOCKS5 proxy %1$s</string>
+    <string name="service_notif_connected">Connected to %1$s</string>
+    <string name="service_notif_connected_rates">Connected to %1$s · ↓%2$s ↑%3$s</string>
+    <string name="service_notif_failed">Connection failed</string>
+    <string name="service_notif_disconnect">Disconnect</string>
+    <string name="service_detail_switching_network">Switching network</string>
+    <string name="service_detail_starting_kernel">Starting kernel</string>
+    <string name="service_detail_no_config">No network configuration imported yet</string>
+    <string name="service_detail_kernel_retry">Kernel failed to start, retrying</string>
+    <string name="service_detail_network_changed_reconnect">Network changed, reconnecting</string>
+    <string name="service_detail_disconnected_reconnect">Connection lost, reconnecting</string>
+</resources>

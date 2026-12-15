@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- QrScreen -->
+    <string name="qr_back">返回</string>
+    <string name="qr_network_fallback">网络</string>
+    <string name="qr_title">邀请加入 %1$s</string>
+    <string name="qr_qr_content_desc">邀请二维码</string>
+    <string name="qr_generating">正在生成邀请链接…</string>
+    <string name="qr_generate_failed">生成二维码失败</string>
+    <string name="qr_scan_hint">用手机相机对着二维码扫一下，或把下面的链接发给对方</string>
+    <string name="qr_secret_warning">链接里包含网络密钥，拿到链接的人就能加入这张网络，请只发给信任的人。</string>
+    <string name="qr_clip_label">BinTier 邀请</string>
+    <string name="qr_copied">邀请链接已复制</string>
+    <string name="qr_copy_link">复制链接</string>
+
+    <!-- PerAppScreen -->
+    <string name="per_app_back">返回</string>
+    <string name="per_app_title">分应用代理</string>
+    <string name="per_app_intro">选择哪些 App 的流量进入组网。其余 App 照常走运营商网络。</string>
+    <string name="per_app_mode_all">全部应用</string>
+    <string name="per_app_mode_selected">仅选中的应用</string>
+    <string name="per_app_reconnect_hint">切换后需要重新连接才会生效。</string>
+    <string name="per_app_loading">正在读取应用列表…</string>
+    <string name="per_app_no_apps">读不到应用列表。请在系统弹窗里允许 BinTier「获取已安装的应用信息」，或到 设置 → 应用管理 → BinTier → 权限 里打开。</string>
+    <string name="per_app_settings_failed">打不开应用设置</string>
+    <string name="per_app_open_settings">打开应用设置</string>
+
+    <!-- UpdateScreen -->
+    <string name="update_back">返回</string>
+    <string name="update_title">检查更新</string>
+    <string name="update_checking">正在检查…</string>
+    <string name="update_current_version">当前版本 v%1$s</string>
+    <string name="update_up_to_date">已是最新版本</string>
+    <string name="update_current_v">当前 v%1$s</string>
+    <string name="update_found_new">发现新版本 v%1$s</string>
+    <string name="update_meta">当前 v%1$s · %2$s</string>
+    <string name="update_no_apk">无安装包</string>
+    <string name="update_page_no_apk">这个通道的发布页还没有附带安装包，打开网页手动下载。</string>
+    <string name="update_open_page">打开发布页</string>
+    <string name="update_download_install">下载并安装</string>
+    <string name="update_downloading">正在下载… %1$d%%</string>
+    <string name="update_downloaded">v%1$s 已下载</string>
+    <string name="update_install_hint">点安装会打开系统安装器；如果提示「未知来源」，允许 BinTier 安装应用即可。</string>
+    <string name="update_install">安装</string>
+    <string name="update_failed">检查失败</string>
+    <string name="update_retry">重试</string>
+    <string name="update_recheck">重新检查</string>
+    <string name="update_footer">同时查询 GitHub 与 Gitee 的发布，取版本更高的那条；安装包由同一套签名密钥签名。</string>
+    <string name="update_error_network">网络错误</string>
+    <string name="update_error_no_source">没有可用的更新源</string>
+    <string name="update_error_cancelled">下载已取消</string>
+    <string name="update_error_missing_size">发布信息里没有安装包大小，无法安全下载</string>
+    <string name="update_error_verify">安装包校验失败，可能下载不完整，请重试</string>
+    <string name="update_download_in_progress">正在下载，请稍候</string>
+    <string name="update_error_download">下载失败</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">跳过</string>
+    <string name="onboarding_page1_title">手机直接进组网</string>
+    <string name="onboarding_page1_body">BinTier 把手机加入你自己的虚拟内网：和家里的电脑、公司的服务器处在同一个网段，不需要公网 IP，也不经过第三方中转。</string>
+    <string name="onboarding_page2_title">导入一个网络</string>
+    <string name="onboarding_page2_body">在桌面端点「分享」，复制 bin:// 邀请链接，回到这里粘贴即可。链接里带着网络名和对端地址，密钥会存进手机的安全芯片。</string>
+    <string name="onboarding_page3_title">只接管组网网段</string>
+    <string name="onboarding_page3_body">开启后手机只把内网地址（比如 10.126.126.x）交给 BinTier，其它上网流量照旧走运营商。第一次连接时系统会弹出 VPN 授权，这是 Android 的硬性要求。</string>
+    <string name="onboarding_start">开始使用</string>
+    <string name="onboarding_next">下一步</string>
+</resources>

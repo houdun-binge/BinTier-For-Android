@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_channel_name">组网状态</string>
+    <string name="service_notif_connecting">正在连接…</string>
+    <string name="service_notif_socks5_proxy">SOCKS5 代理 %1$s</string>
+    <string name="service_notif_connected">已连接 %1$s</string>
+    <string name="service_notif_connected_rates">已连接 %1$s · ↓%2$s ↑%3$s</string>
+    <string name="service_notif_failed">连接失败</string>
+    <string name="service_notif_disconnect">断开</string>
+    <string name="service_detail_switching_network">正在切换到新网络</string>
+    <string name="service_detail_starting_kernel">正在启动内核</string>
+    <string name="service_detail_no_config">还没有导入网络配置</string>
+    <string name="service_detail_kernel_retry">内核启动失败，正在重试</string>
+    <string name="service_detail_network_changed_reconnect">网络变化，正在重连</string>
+    <string name="service_detail_disconnected_reconnect">连接中断，正在重连</string>
+</resources>

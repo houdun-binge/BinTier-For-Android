@@ -88,7 +88,7 @@ class EasyTierVpnService : VpnService() {
         // 先停内核与 TUN，但不把自己降级成普通服务：在整个重启窗口里保持前台，
         // 否则 stopForeground 与 startForeground 之间服务可能被系统回收。
         stopAll(keepForeground = true)
-        EtState.set(ConnState.Connecting, "正在切换到新网络")
+        EtState.set(ConnState.Connecting, getString(R.string.service_detail_switching_network))
         startAll()
     }
 
@@ -96,8 +96,8 @@ class EasyTierVpnService : VpnService() {
         if (running) return
         running = true
         createChannel()
-        startForeground(NOTI_ID, buildNotification("正在连接…"))
-        EtState.set(ConnState.Connecting, "正在启动内核")
+        startForeground(NOTI_ID, buildNotification(getString(R.string.service_notif_connecting)))
+        EtState.set(ConnState.Connecting, getString(R.string.service_detail_starting_kernel))
         EtState.log("VpnService 启动")
         watchNetworks()
         val gen = synchronized(sessionLock) { ++session }
@@ -150,14 +150,14 @@ class EasyTierVpnService : VpnService() {
         if (cfg == null) {
             synchronized(sessionLock) {
                 if (!isActive(gen)) return false
-                fail("还没有导入网络配置")
+                fail(getString(R.string.service_detail_no_config))
             }
             return false
         }
         // networkName 属于会话状态：锁内复核后写，过期 worker 不能覆盖新会话的网络名。
         synchronized(sessionLock) {
             if (!isActive(gen)) return false
-            networkName = Invite.networkNameOf(cfg)
+            networkName = Invite.networkNameOf(cfg).orEmpty()
         }
 
         // 内核启停在会话锁内完成并复核代号：STOP/RESTART 先递增 session 再拿锁，
@@ -179,7 +179,7 @@ class EasyTierVpnService : VpnService() {
             synchronized(sessionLock) {
                 if (!isActive(gen)) return false
                 EtState.log("内核启动失败: ${EasyTierJNI.getLastError()}")
-                EtState.set(ConnState.Connecting, "内核启动失败，正在重试")
+                EtState.set(ConnState.Connecting, getString(R.string.service_detail_kernel_retry))
             }
             return false
         }
@@ -193,7 +193,7 @@ class EasyTierVpnService : VpnService() {
                 virtualAddr = "127.0.0.1:$socks5"
                 EtState.set(ConnState.Connected, "SOCKS5 127.0.0.1:$socks5")
                 EtState.log("代理模式：SOCKS5 监听 $socks5")
-                updateNotification("SOCKS5 代理 127.0.0.1:$socks5")
+                updateNotification(getString(R.string.service_notif_socks5_proxy, "127.0.0.1:$socks5"))
                 true
             }
             if (!committed) return false
@@ -250,7 +250,7 @@ class EasyTierVpnService : VpnService() {
             virtualAddr = ip
             EtState.set(ConnState.Connected, "$ip/$plen")
             EtState.log("已连接 $ip/$plen")
-            updateNotification("已连接 $ip")
+            updateNotification(getString(R.string.service_notif_connected, ip))
         }
         startProbing(gen)
         return true
@@ -360,6 +360,7 @@ class EasyTierVpnService : VpnService() {
     /** 连上之后盯着：内核实例没了、或者系统换了网络，就退出去重连。 */
     private fun watchConnection(gen: Int) {
         val inst = resolveInstanceName("")
+        EtState.clearRateHistory()
         var prev: Pair<Long, Long>? = readTraffic(inst)
         var lastAt = System.currentTimeMillis()
         var missCount = 0
@@ -374,9 +375,13 @@ class EasyTierVpnService : VpnService() {
 
             if (networkChanged) {
                 EtState.log("网络发生变化，重连")
-                // 内核即将重建，别让 UI 继续显示「已连接」。
+                // 内核即将重建，别让 UI 继续显示「已连接」或上一会话的节点/事件。
                 synchronized(sessionLock) {
-                    if (isActive(gen)) EtState.set(ConnState.Connecting, "网络变化，正在重连")
+                    if (isActive(gen)) {
+                        EtState.nodes = emptyList()
+                        EtState.events = emptyList()
+                        EtState.set(ConnState.Connecting, getString(R.string.service_detail_network_changed_reconnect))
+                    }
                 }
                 return
             }
@@ -386,7 +391,9 @@ class EasyTierVpnService : VpnService() {
                 missCount += 1
                 if (missCount >= 2) {
                     EtState.log("内核实例已退出，准备重建")
-                    EtState.set(ConnState.Connecting, "连接中断，正在重连")
+                    EtState.nodes = emptyList()
+                    EtState.events = emptyList()
+                    EtState.set(ConnState.Connecting, getString(R.string.service_detail_disconnected_reconnect))
                     return
                 }
                 continue
@@ -405,7 +412,14 @@ class EasyTierVpnService : VpnService() {
                     EtState.rxRate = (((now.first - prev.first).coerceAtLeast(0)) / dt).toLong()
                     EtState.txRate = (((now.second - prev.second).coerceAtLeast(0)) / dt).toLong()
                     EtState.pushRate(EtState.rxRate, EtState.txRate)
-                    updateNotification("已连接 $virtualAddr · ↓${rate(EtState.rxRate)} ↑${rate(EtState.txRate)}")
+                    updateNotification(
+                        getString(
+                            R.string.service_notif_connected_rates,
+                            virtualAddr,
+                            rate(EtState.rxRate),
+                            rate(EtState.txRate),
+                        ),
+                    )
                 }
                 // 节点与事件：每 2 秒随心跳一起刷新，详情页直接用。
                 EtState.nodes = parseNodes(node)
@@ -636,7 +650,7 @@ class EasyTierVpnService : VpnService() {
     private fun fail(msg: String) {
         EtState.set(ConnState.Failed, msg)
         EtState.log("失败: $msg")
-        updateNotification("连接失败")
+        updateNotification(getString(R.string.service_notif_failed))
     }
 
     private fun stopAll(keepForeground: Boolean = false) {
@@ -662,6 +676,10 @@ class EasyTierVpnService : VpnService() {
         probeThread = null
         EtState.rxRate = 0
         EtState.txRate = 0
+        EtState.clearRateHistory()
+        // 节点与事件属于上一次会话：断开后不能留在详情页里假装还在线。
+        EtState.nodes = emptyList()
+        EtState.events = emptyList()
         EtState.serviceStatus = emptyMap()
         runCatching { netCallback?.let { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
         netCallback = null
@@ -679,7 +697,11 @@ class EasyTierVpnService : VpnService() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "组网状态", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(
+                    CHANNEL_ID,
+                    getString(R.string.service_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
             )
         }
     }
@@ -699,7 +721,7 @@ class EasyTierVpnService : VpnService() {
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_bintier)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "断开", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.service_notif_disconnect), stop).build())
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setOngoing(true)

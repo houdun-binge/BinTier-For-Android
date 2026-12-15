@@ -87,7 +87,7 @@ object ConfigStore {
 
     /** 同名网络覆盖更新，不重复添加。 */
     fun add(ctx: Context, toml: String): Net {
-        val name = Invite.networkNameOf(toml)
+        val name = Invite.networkNameOf(toml).orEmpty()
         val id = name + "#" + toml.hashCode().toString(16)
         val (nets, selected) = read(ctx)
         val next = nets.filterNot { it.id == id || it.name == name } + Net(id, name, toml)
@@ -110,7 +110,7 @@ object ConfigStore {
     /** 编辑已有网络：保持 id 与选中状态不变。 */
     fun update(ctx: Context, id: String, toml: String) {
         val (nets, selected) = read(ctx)
-        val next = nets.map { if (it.id == id) Net(id, Invite.networkNameOf(toml), toml) else it }
+        val next = nets.map { if (it.id == id) Net(id, Invite.networkNameOf(toml).orEmpty(), toml) else it }
         write(ctx, next, selected)
     }
 

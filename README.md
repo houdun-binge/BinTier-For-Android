@@ -34,6 +34,7 @@ Download `BinTier-Android-*.apk` from [Releases](https://github.com/houdun-binge
 - Automatic recovery: if the kernel instance exits or the system network changes, the service reconnects with backoff — no manual tap needed
 - The first connection goes through the system VPN consent dialog; after that it never asks again
 - Light, dark and follow-system themes, with a dark-gray palette designed to stay readable at night
+- Simplified Chinese and English interface following the system or per-app language setting; `bintier://detail` and `bintier://settings` deep links jump straight to the details and settings pages
 
 ### Join a network
 
@@ -79,17 +80,17 @@ Compose UI  →  VpnService (creates TUN, hands over the fd)  →  JNI  →  Eas
 
 ## A note on language
 
-The app UI currently ships in Simplified Chinese only. This README and the English wiki translate screen names; where useful they also quote the original Chinese labels so you can find them in the app.
+The app ships in Simplified Chinese and English. It follows the system or per-app language setting on Android 13+ and falls back to Simplified Chinese on other languages. This README and the English wiki use the English labels; the Chinese README quotes the original labels.
 
 ## Install
 
-1. Download `BinTier-Android-1.0.1.apk`
+1. Download `BinTier-Android-1.0.2.apk`
 2. Allow “Install unknown apps” for the browser or file manager you use
 3. After installing, follow the onboarding to import a network
 
 Requirements: arm64, Android 8.0 (API 26) or newer. APK signing certificate SHA-256: `6e23dc301e275774e419e506ccee6910fba1dd68ff81254b96786e64db32ac60`.
 
-> Upgrading from 1.0.0: 1.0.1 uses a new signing key, so uninstall the old version first (local configurations will be erased).
+> Upgrading from 1.0.1: install over the existing app; local configurations are kept. Upgrading from 1.0.0: uninstall the old version first (1.0.1 and later use a new signing key, so local configurations will be erased).
 
 ## Build
 

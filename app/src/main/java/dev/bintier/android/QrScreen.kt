@@ -16,21 +16,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,10 +55,18 @@ import com.google.zxing.qrcode.QRCodeWriter
  * 这样不用申请相机权限，也不依赖 Google 服务。
  */
 @Composable
-fun ShareQrScreen(modifier: Modifier) {
+fun ShareQrScreen(modifier: Modifier, netId: String) {
     val ctx = LocalContext.current
-    val bitmap = remember(EtState.shareLink) {
-        runCatching { qrBitmap(EtState.shareLink, 720).asImageBitmap() }.getOrNull()
+    val nav = LocalNavController.current
+    // 路由只带 id：进入/重建时都从加密配置重新生成链接，页面只认本次路由对应的网络。
+    val net = remember(netId) { ConfigStore.list(ctx).firstOrNull { it.id == netId } }
+    val link = remember(net) { net?.let { Invite.toLink(it.toml).orEmpty() }.orEmpty() }
+    val title = net?.name?.takeIf { it.isNotBlank() } ?: stringResource(R.string.qr_network_fallback)
+    val clipLabel = stringResource(R.string.qr_clip_label)
+    val copiedNotice = stringResource(R.string.qr_copied)
+    LaunchedEffect(net) { if (net == null) nav?.popBackStack() }
+    val bitmap = remember(link) {
+        runCatching { qrBitmap(link, 720).asImageBitmap() }.getOrNull()
     }
 
     Column(
@@ -65,11 +82,11 @@ fun ShareQrScreen(modifier: Modifier) {
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { EtState.showShareQr = false }) {
-                Text("←", fontSize = 20.sp, color = TextPrimary)
+            IconButton(onClick = { nav?.popBackStack() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.qr_back), tint = TextPrimary)
             }
             Text(
-                "邀请加入 ${EtState.shareNetwork.ifEmpty { EtState.networkName }}",
+                stringResource(R.string.qr_title, title),
                 style = MaterialTheme.typography.titleLarge,
                 color = TextPrimary,
             )
@@ -78,26 +95,32 @@ fun ShareQrScreen(modifier: Modifier) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                // 横屏/平板高度不足时二维码会占满屏幕，必须可滚动才能看到复制按钮。
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Surface(color = Color.White, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+            AppCard(containerColor = Color.White, border = null, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (bitmap != null) {
                         Image(
                             bitmap,
-                            contentDescription = "邀请二维码",
+                            contentDescription = stringResource(R.string.qr_qr_content_desc),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f),
                         )
                     } else {
-                        Text("生成二维码失败", color = Color(0xFF5F6368), modifier = Modifier.padding(24.dp))
+                        Text(
+                            if (link.isEmpty()) stringResource(R.string.qr_generating) else stringResource(R.string.qr_generate_failed),
+                            color = Color(0xFF5F6368),
+                            modifier = Modifier.padding(24.dp),
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "用手机相机对着二维码扫一下，或把下面的链接发给对方",
+                        stringResource(R.string.qr_scan_hint),
                         style = MaterialTheme.typography.bodySmall,
                         // 这张卡恒为白底，文字用固定的深色，不跟主题翻转。
                         color = androidx.compose.ui.graphics.Color(0xFF5F6368),
@@ -105,17 +128,17 @@ fun ShareQrScreen(modifier: Modifier) {
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "链接里包含网络密钥，拿到链接的人就能加入这张网络，请只发给信任的人。",
+                        stringResource(R.string.qr_secret_warning),
                         style = MaterialTheme.typography.bodySmall,
-                        color = androidx.compose.ui.graphics.Color(0xFFB26A2A),
+                        color = androidx.compose.ui.graphics.Color(0xFF8A4F1D),
                         textAlign = TextAlign.Center,
                     )
                 }
             }
 
-            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            AppCard(shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    EtState.shareLink,
+                    link,
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
                     color = TextSecondary,
@@ -127,15 +150,21 @@ fun ShareQrScreen(modifier: Modifier) {
             Button(
                 onClick = {
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("BinTier 邀请", EtState.shareLink))
+                    cm.setPrimaryClip(ClipData.newPlainText(clipLabel, link))
                     EtState.log("邀请链接已复制")
+                    EtState.notice(copiedNotice)
                 },
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-            ) { Text("复制链接", style = MaterialTheme.typography.labelLarge) }
+            ) {
+                Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.qr_copy_link), style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

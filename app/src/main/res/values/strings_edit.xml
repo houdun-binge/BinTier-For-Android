@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_back">返回</string>
+    <string name="edit_title">编辑 %1$s</string>
+    <plurals name="edit_error_summary">
+        <item quantity="one">请修正 %1$d 处输入</item>
+        <item quantity="other">请修正 %1$d 处输入</item>
+    </plurals>
+
+    <string name="edit_section_basic">基本信息</string>
+    <string name="edit_field_name">名称</string>
+    <string name="edit_field_network_name">网络名</string>
+    <string name="edit_field_network_secret">网络密钥</string>
+    <string name="edit_helper_secret_blank">留空不轮换</string>
+
+    <string name="edit_section_virtual_ip">虚拟地址</string>
+    <string name="edit_dhcp_auto">自动分配 (DHCP)</string>
+    <string name="edit_dhcp_manual">手动指定</string>
+    <string name="edit_field_virtual_ip">虚拟地址</string>
+
+    <string name="edit_section_mode">组网模式</string>
+    <string name="edit_mode_tun">TUN 组网</string>
+    <string name="edit_mode_proxy">无 TUN 代理</string>
+    <string name="edit_mode_relay">仅中转</string>
+    <string name="edit_mode_tun_desc">创建虚拟网卡，任何应用都能直连内网。</string>
+    <string name="edit_mode_proxy_desc">不建虚拟网卡，只在本机开 SOCKS5。</string>
+    <string name="edit_mode_relay_desc">只做中转，不参与数据面。</string>
+    <string name="edit_field_socks5_port">SOCKS5 端口</string>
+
+    <string name="edit_section_servers">服务器与网段</string>
+    <string name="edit_field_server_addresses">服务器地址（每行一个）</string>
+    <string name="edit_address_book_empty">地址簿为空</string>
+    <string name="edit_pick_from_address_book_count">从地址簿选择（%1$d）</string>
+    <string name="edit_hint_add_relay">可在「服务器」页添加常用中继</string>
+    <string name="edit_field_proxy_cidrs">代理网段（每行一个 CIDR）</string>
+
+    <string name="edit_section_listen">监听</string>
+    <string name="edit_field_tcp_listen">TCP 监听</string>
+    <string name="edit_field_udp_listen">UDP 监听</string>
+    <string name="edit_field_wireguard">WireGuard（0=关）</string>
+    <string name="edit_toggle_ws_listen">WebSocket 监听</string>
+    <string name="edit_toggle_latency_first">低延迟优先</string>
+    <string name="edit_toggle_private_mode">私有模式</string>
+
+    <string name="edit_action_collapse_advanced">收起高级设置</string>
+    <string name="edit_action_expand_advanced">展开高级设置</string>
+    <string name="edit_state_expanded">已展开</string>
+    <string name="edit_state_collapsed">已收起</string>
+    <string name="edit_more_advanced">更多高级设置</string>
+    <string name="edit_collapse">收起</string>
+    <string name="edit_expand">展开</string>
+
+    <string name="edit_section_transport">传输协议</string>
+    <string name="edit_toggle_enable_encryption">启用加密</string>
+    <string name="edit_field_encryption">加密算法</string>
+    <string name="edit_field_default_protocol">默认连接协议（tcp/udp/ws/wg）</string>
+
+    <string name="edit_flag_enable_kcp_proxy">启用 KCP 代理</string>
+    <string name="edit_flag_disable_kcp_input">禁用 KCP 输入</string>
+    <string name="edit_flag_enable_quic_proxy">启用 QUIC 代理</string>
+    <string name="edit_flag_disable_quic_input">禁用 QUIC 输入</string>
+    <string name="edit_flag_disable_relay_quic">禁止转发 QUIC</string>
+    <string name="edit_flag_relay_foreign_kcp">允许转发其他网络 KCP</string>
+    <string name="edit_flag_relay_foreign_quic">允许转发其他网络 QUIC</string>
+
+    <string name="edit_section_p2p">P2P 连接</string>
+    <string name="edit_flag_p2p_only">仅 P2P</string>
+    <string name="edit_flag_need_p2p">需要 P2P</string>
+    <string name="edit_flag_lazy_p2p">按需 P2P</string>
+    <string name="edit_flag_disable_p2p">禁用 P2P</string>
+    <string name="edit_flag_disable_udp_hole_punching">禁用 UDP 打洞</string>
+    <string name="edit_flag_disable_tcp_hole_punching">禁用 TCP 打洞</string>
+    <string name="edit_flag_disable_upnp">禁用 UPnP</string>
+    <string name="edit_flag_disable_sym_hole_punching">禁用对称 NAT 打洞</string>
+    <string name="edit_flag_relay_all_peer_rpc">转发 RPC 包</string>
+    <string name="edit_flag_bind_device">仅使用物理网卡</string>
+
+    <string name="edit_section_perf">性能与系统</string>
+    <string name="edit_toggle_multi_thread">启用多线程</string>
+    <string name="edit_toggle_smoltcp">使用用户态协议栈</string>
+    <string name="edit_toggle_ipv6">启用 IPv6</string>
+    <string name="edit_field_mtu">MTU</string>
+    <string name="edit_field_tun_dev_name">TUN 设备名</string>
+    <string name="edit_helper_random_if_blank">留空随机</string>
+
+    <string name="edit_section_network_services">网络服务</string>
+    <string name="edit_toggle_exit_node">启用出口节点</string>
+    <string name="edit_toggle_system_forward">系统转发</string>
+    <string name="edit_toggle_magic_dns">启用魔法 DNS</string>
+    <string name="edit_field_whitelist">网络白名单</string>
+    <string name="edit_helper_whitelist">* 表示不限制</string>
+
+    <string name="edit_section_security">安全模式</string>
+    <string name="edit_toggle_secure_mode">启用安全模式（零信任 / Noise）</string>
+    <string name="edit_field_private_key">节点私钥</string>
+    <string name="edit_helper_private_key">Base64，留空随机</string>
+
+    <string name="edit_cancel">取消</string>
+    <plurals name="edit_fix_count">
+        <item quantity="one">请修正 %1$d 处</item>
+        <item quantity="other">请修正 %1$d 处</item>
+    </plurals>
+    <string name="edit_save">保存修改</string>
+
+    <string name="edit_discard_title">放弃修改？</string>
+    <string name="edit_discard_message">有未保存的修改，返回后会丢失。</string>
+    <string name="edit_discard_confirm">放弃</string>
+    <string name="edit_continue_editing">继续编辑</string>
+
+    <string name="edit_pick_from_address_book">从地址簿选择</string>
+    <string name="edit_unreachable">不可达</string>
+    <string name="edit_unprobeable">不可探测</string>
+    <string name="edit_add">添加</string>
+
+    <string name="edit_field_required">%1$s（必填）</string>
+    <string name="edit_hide_field">隐藏%1$s</string>
+    <string name="edit_show_field">显示%1$s</string>
+
+    <string name="edit_err_name_required">名称不能为空</string>
+    <string name="edit_err_network_required">网络名不能为空</string>
+    <string name="edit_err_ip_required">请填写虚拟地址</string>
+    <string name="edit_err_ip_invalid">虚拟地址格式不正确</string>
+    <string name="edit_err_port_range_required">端口需为 1–65535</string>
+    <string name="edit_err_port_range_optional">端口需为 0–65535</string>
+    <string name="edit_err_mtu_range">MTU 需在 576–1500 之间</string>
+</resources>

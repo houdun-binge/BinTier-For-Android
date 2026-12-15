@@ -72,9 +72,10 @@ class Draft {
 }
 
 object InstanceToml {
-    private val RE_STR = Regex("""^\s*([a-z_]+)\s*=\s*"(.*)"\s*$""")
-    private val RE_NUM = Regex("""^\s*([a-z_]+)\s*=\s*(-?\d+)\s*$""")
-    private val RE_BOOL = Regex("""^\s*([a-z_]+)\s*=\s*(true|false)\s*$""")
+    // 键名允许数字：ipv4、socks5、enable_ipv6 等，否则这些字段会静默读不回来。
+    private val RE_STR = Regex("""^\s*([a-z0-9_]+)\s*=\s*"(.*)"\s*$""")
+    private val RE_NUM = Regex("""^\s*([a-z0-9_]+)\s*=\s*(-?\d+)\s*$""")
+    private val RE_BOOL = Regex("""^\s*([a-z0-9_]+)\s*=\s*(true|false)\s*$""")
 
     fun parse(toml: String): Draft {
         val d = Draft()

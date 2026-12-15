@@ -1,6 +1,6 @@
 # Features
 
-The app has five bottom tabs. This page walks through each of them.
+The app has five bottom tabs. This page walks through each of them. Screenshots were captured in Simplified Chinese; since 1.0.2 the app also ships an English UI, and the Chinese labels are quoted alongside the English ones.
 
 | Tab (English) | Label in the app | Responsibility |
 | --- | --- | --- |

@@ -1,5 +1,7 @@
 package dev.bintier.android
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,29 +34,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private data class Page(val title: String, val body: String, val badge: String, val tint: String)
+private data class Page(val titleRes: Int, val bodyRes: Int, val badge: String, val tint: String)
 
 private val PAGES = listOf(
     Page(
-        title = "手机直接进组网",
-        body = "BinTier 把手机加入你自己的虚拟内网：和家里的电脑、公司的服务器处在同一个网段，不需要公网 IP，也不经过第三方中转。",
+        titleRes = R.string.onboarding_page1_title,
+        bodyRes = R.string.onboarding_page1_body,
         badge = "B",
         tint = "blue",
     ),
     Page(
-        title = "导入一个网络",
-        body = "在桌面端点「分享」，复制 bin:// 邀请链接，回到这里粘贴即可。链接里带着网络名和对端地址，密钥会存进手机的安全芯片。",
+        titleRes = R.string.onboarding_page2_title,
+        bodyRes = R.string.onboarding_page2_body,
         badge = "↓",
         tint = "green",
     ),
     Page(
-        title = "只接管组网网段",
-        body = "开启后手机只把内网地址（比如 10.126.126.x）交给 BinTier，其它上网流量照旧走运营商。第一次连接时系统会弹出 VPN 授权，这是 Android 的硬性要求。",
+        titleRes = R.string.onboarding_page3_title,
+        bodyRes = R.string.onboarding_page3_body,
         badge = "◎",
         tint = "purple",
     ),
@@ -78,7 +82,7 @@ fun Onboarding(onDone: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onClick = onDone) {
-                Text("跳过", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.onboarding_skip), color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
@@ -100,21 +104,22 @@ fun Onboarding(onDone: () -> Unit) {
                     Modifier
                         .size(88.dp)
                         .clip(CircleShape)
-                        .background(tint.first),
+                        .background(tint.first)
+                        .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(page.badge, fontSize = 36.sp, color = tint.second, fontWeight = FontWeight.Medium)
                 }
                 Spacer(Modifier.height(28.dp))
                 Text(
-                    page.title,
+                    stringResource(page.titleRes),
                     style = MaterialTheme.typography.headlineMedium,
                     color = TextPrimary,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    page.body,
+                    stringResource(page.bodyRes),
                     style = MaterialTheme.typography.bodyLarge,
                     color = TextSecondary,
                     textAlign = TextAlign.Center,
@@ -126,15 +131,21 @@ fun Onboarding(onDone: () -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp),
+                .padding(bottom = 8.dp)
+                .clearAndSetSemantics {},
             horizontalArrangement = Arrangement.Center,
         ) {
             repeat(PAGES.size) { i ->
                 val active = i == pager.currentPage
+                val width by animateDpAsState(
+                    targetValue = if (active) 22.dp else 8.dp,
+                    animationSpec = tween(Motion.FeedbackMs, easing = Motion.Standard),
+                    label = "indicatorWidth",
+                )
                 Box(
                     Modifier
                         .padding(horizontal = 4.dp)
-                        .size(width = if (active) 22.dp else 8.dp, height = 8.dp)
+                        .size(width = width, height = 8.dp)
                         .clip(CircleShape)
                         .background(if (active) Accent else Divider),
                 )
@@ -146,7 +157,12 @@ fun Onboarding(onDone: () -> Unit) {
                 if (last) {
                     onDone()
                 } else {
-                    scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
+                    scope.launch {
+                        pager.animateScrollToPage(
+                            page = pager.currentPage + 1,
+                            animationSpec = tween(Motion.ExpandMs, easing = Motion.Standard),
+                        )
+                    }
                 }
             },
             shape = RoundedCornerShape(50),
@@ -155,7 +171,7 @@ fun Onboarding(onDone: () -> Unit) {
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
-            Text(if (last) "开始使用" else "下一步", style = MaterialTheme.typography.labelLarge)
+            Text(if (last) stringResource(R.string.onboarding_start) else stringResource(R.string.onboarding_next), style = MaterialTheme.typography.labelLarge)
         }
         Spacer(Modifier.height(16.dp))
     }

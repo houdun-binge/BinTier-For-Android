@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tab_home">首页</string>
+    <string name="app_tab_networks">网络</string>
+    <string name="app_tab_services">服务</string>
+    <string name="app_tab_servers">服务器</string>
+    <string name="app_tab_settings">设置</string>
+
+    <string name="app_import_dialog_title">导入网络邀请</string>
+    <string name="app_import_invalid">这个链接不是有效的邀请，无法导入。</string>
+    <string name="app_import_network_name">网络「%1$s」</string>
+    <string name="app_import_node_summary">%1$s，%2$s</string>
+    <plurals name="app_import_node_count">
+        <item quantity="one">%1$d 个服务器节点</item>
+        <item quantity="other">%1$d 个服务器节点</item>
+    </plurals>
+    <plurals name="app_import_subnet_count">
+        <item quantity="one">%1$d 个代理网段</item>
+        <item quantity="other">%1$d 个代理网段</item>
+    </plurals>
+    <string name="app_unknown_network">未知网络</string>
+    <string name="app_import_overwrite_warning">本机已存在同名网络，导入会覆盖它的全部配置。</string>
+    <string name="app_import_source_hint">邀请由其他应用打开，确认来源可信后再导入。</string>
+    <string name="app_import_confirm">导入</string>
+    <string name="app_cancel">取消</string>
+
+    <string name="app_import_failed">导入失败：不是有效的邀请链接或 TOML</string>
+    <string name="app_imported_network">已导入 %1$s</string>
+    <string name="app_saved_network">已保存 %1$s</string>
+    <string name="app_switched_network">已切换到 %1$s</string>
+    <string name="app_network_removed">已移除网络</string>
+    <string name="app_server_removed">已移除 %1$s</string>
+    <string name="app_server_copied">已复制 %1$s</string>
+    <string name="app_undo">撤销</string>
+    <string name="app_no_networks">还没有网络，先导入一个</string>
+    <string name="app_no_app_to_open">没有能打开的应用，地址已复制</string>
+    <string name="app_scan_prompt">把邀请二维码放进框内</string>
+    <string name="app_clip_server_address">服务器地址</string>
+    <string name="app_clip_service_address">服务地址</string>
+
+    <string name="app_vpn_permission_denied">未获得 VPN 授权，无法建立连接</string>
+    <string name="app_vpn_launch_failed">打不开 VPN 授权界面，无法建立连接</string>
+    <string name="app_vpn_service_start_failed">启动 VPN 服务失败，请重试</string>
+</resources>

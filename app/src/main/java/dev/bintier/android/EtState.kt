@@ -22,12 +22,13 @@ data class NodeRow(
     val isServer: Boolean,
 )
 
-/** 极简状态容器：M0 只验证链路通不通，不做持久化。 */
+/**
+ * 进程内共享状态：VpnService 写运行态，[MainViewModel] 写业务数据并打包成 StateFlow。
+ * 页面只消费 StateFlow，不直接读写这里的字段。
+ */
 object EtState {
     var state by mutableStateOf(ConnState.Idle)
     var detail by mutableStateOf("")
-    /** 本地是否已经导入过网络配置。 */
-    var hasConfig by mutableStateOf(false)
     var networkName by mutableStateOf("")
     var networks by mutableStateOf<List<Net>>(emptyList())
     var selectedId by mutableStateOf<String?>(null)
@@ -39,8 +40,9 @@ object EtState {
     var servers by mutableStateOf<List<ServerItem>>(emptyList())
     /** 地址簿探测结果：uri -> ProbeResult */
     var serverStatus by mutableStateOf<Map<String, ProbeResult>>(emptyMap())
+    /** 正在探测的 URI 集合。 */
+    var serverProbing by mutableStateOf<Set<String>>(emptySet())
     var members by mutableStateOf<List<MemberItem>>(emptyList())
-    var showPerApp by mutableStateOf(false)
     var perAppMode by mutableStateOf("all")
     var allowedApps by mutableStateOf<Set<String>>(emptySet())
     var nodes by mutableStateOf<List<NodeRow>>(emptyList())
@@ -48,18 +50,32 @@ object EtState {
     /** 最近约 3 分钟的速率采样（字节/秒）。 */
     val rxHistory = mutableStateListOf<Long>()
     val txHistory = mutableStateListOf<Long>()
-    var showDetail by mutableStateOf(false)
-    var showNewNetwork by mutableStateOf(false)
-    var showEdit by mutableStateOf(false)
-    var editId: String? = null
-    var showShareQr by mutableStateOf(false)
-    var showUpdate by mutableStateOf(false)
-    var shareLink by mutableStateOf("")
-    var shareNetwork by mutableStateOf("")
     /** 外观：system / light / dark，由 AppStore 持久化。 */
     var themeMode by mutableStateOf("system")
     /** 外部 Intent 带来的邀请链接：等用户在确认弹窗里点「导入」后才写入。 */
     var pendingImport by mutableStateOf<String?>(null)
+
+    /** 设置页的运行日志是否展开；首页失败时可直接打开。 */
+    var logsExpanded by mutableStateOf(false)
+
+    /** 一条待展示的 Snackbar。带 action 的撤销提示不能被后来者挤掉。 */
+    data class Notice(
+        val message: String,
+        val actionLabel: String? = null,
+        val action: (() -> Unit)? = null,
+    )
+
+    /** 串行展示的提示队列；相同文案可以重复入队。 */
+    val notices = mutableStateListOf<Notice>()
+
+    fun notice(message: String, actionLabel: String? = null, action: (() -> Unit)? = null) {
+        notices.add(Notice(message, actionLabel, action))
+        // 防止极端情况下提示无限堆积：优先丢掉最旧的无动作提示，保住撤销入口。
+        if (notices.size > 5) {
+            val drop = notices.indexOfFirst { it.actionLabel == null }
+            notices.removeAt(if (drop >= 0) drop else 0)
+        }
+    }
 
     fun pushRate(rx: Long, tx: Long) {
         rxHistory.add(rx)
@@ -67,6 +83,13 @@ object EtState {
         while (rxHistory.size > 90) rxHistory.removeAt(0)
         while (txHistory.size > 90) txHistory.removeAt(0)
     }
+
+    /** 速率采样曲线随新会话重置，避免跨网络切换残留旧数据。 */
+    fun clearRateHistory() {
+        rxHistory.clear()
+        txHistory.clear()
+    }
+
     /** 实时速率（字节/秒），来自内核连接统计。 */
     var rxRate by mutableStateOf(0L)
     var txRate by mutableStateOf(0L)

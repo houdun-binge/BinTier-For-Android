@@ -11,61 +11,36 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
-
-private sealed interface UpdateState {
-    data object Checking : UpdateState
-    data class UpToDate(val version: String) : UpdateState
-    data class Available(val latest: UpdateChecker.Latest) : UpdateState
-    data class Downloading(val percent: Int) : UpdateState
-    data class Ready(val file: File, val version: String) : UpdateState
-    data class Failed(val message: String) : UpdateState
-}
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 /** 检查更新：查 GitHub Latest，有新版本就下载并拉起系统安装器。 */
 @Composable
 fun UpdateScreen(modifier: Modifier) {
     val ctx = LocalContext.current
-    var state by remember { mutableStateOf<UpdateState>(UpdateState.Checking) }
-    var tick by remember { mutableStateOf(0) }
-
-    LaunchedEffect(tick) {
-        state = UpdateState.Checking
-        val result = withContext(Dispatchers.IO) { runCatching { UpdateChecker.best() } }
-        state = result.fold(
-            onSuccess = { list ->
-                val newest = list.first()
-                if (UpdateChecker.newer(newest.version, UpdateChecker.currentVersion())) {
-                    UpdateState.Available(newest)
-                } else {
-                    UpdateState.UpToDate(UpdateChecker.currentVersion())
-                }
-            },
-            onFailure = { UpdateState.Failed(it.message ?: "网络错误") },
-        )
-    }
+    val nav = LocalNavController.current
+    val vm: UpdateViewModel = viewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
 
     Column(
         modifier
@@ -80,10 +55,10 @@ fun UpdateScreen(modifier: Modifier) {
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { EtState.showUpdate = false }) {
-                Text("←", fontSize = 20.sp, color = TextPrimary)
+            IconButton(onClick = { nav?.popBackStack() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.update_back), tint = TextPrimary)
             }
-            Text("检查更新", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            Text(stringResource(R.string.update_title), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         }
 
         Column(
@@ -91,28 +66,24 @@ fun UpdateScreen(modifier: Modifier) {
                 .fillMaxSize()
                 .padding(horizontal = 20.dp),
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            AppCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) {
                     when (val s = state) {
                         UpdateState.Checking -> {
-                            Text("正在检查…", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(stringResource(R.string.update_checking), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "当前版本 v${UpdateChecker.currentVersion()}",
+                                stringResource(R.string.update_current_version, UpdateChecker.currentVersion()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                             )
                         }
 
                         is UpdateState.UpToDate -> {
-                            Text("已是最新版本", style = MaterialTheme.typography.titleMedium, color = OkGreen)
+                            Text(stringResource(R.string.update_up_to_date), style = MaterialTheme.typography.titleMedium, color = OkGreen)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "当前 v${s.version}",
+                                stringResource(R.string.update_current_v, s.version),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                             )
@@ -121,7 +92,7 @@ fun UpdateScreen(modifier: Modifier) {
                         is UpdateState.Available -> {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "发现新版本 v${s.latest.version}",
+                                    stringResource(R.string.update_found_new, s.latest.version),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = TextPrimary,
                                 )
@@ -141,7 +112,11 @@ fun UpdateScreen(modifier: Modifier) {
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "当前 v${UpdateChecker.currentVersion()} · ${s.latest.apk?.let { "${it.size / 1024 / 1024} MB" } ?: "无安装包"}",
+                                stringResource(
+                                    R.string.update_meta,
+                                    UpdateChecker.currentVersion(),
+                                    s.latest.apk?.let { "${it.size / 1024 / 1024} MB" } ?: stringResource(R.string.update_no_apk),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                             )
@@ -156,7 +131,7 @@ fun UpdateScreen(modifier: Modifier) {
                             Spacer(Modifier.height(16.dp))
                             if (s.latest.apk == null) {
                                 Text(
-                                    "这个通道的发布页还没有附带安装包，打开网页手动下载。",
+                                    stringResource(R.string.update_page_no_apk),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary,
                                 )
@@ -177,33 +152,23 @@ fun UpdateScreen(modifier: Modifier) {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(50.dp),
-                                ) { Text("打开发布页", style = MaterialTheme.typography.labelLarge) }
+                                ) { Text(stringResource(R.string.update_open_page), style = MaterialTheme.typography.labelLarge) }
                             } else Button(
                                 onClick = {
+                                    if (state is UpdateState.Downloading) return@Button
                                     val apk = s.latest.apk ?: return@Button
-                                    state = UpdateState.Downloading(0)
-                                    Thread {
-                                        runCatching {
-                                            UpdateChecker.download(ctx, apk) { p ->
-                                                state = UpdateState.Downloading(p)
-                                            }
-                                        }.onSuccess { file ->
-                                            state = UpdateState.Ready(file, s.latest.version)
-                                        }.onFailure { e ->
-                                            state = UpdateState.Failed(e.message ?: "下载失败")
-                                        }
-                                    }.start()
+                                    vm.download(apk, s.latest.version)
                                 },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = OnAccent),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                            ) { Text("下载并安装", style = MaterialTheme.typography.labelLarge) }
+                            ) { Text(stringResource(R.string.update_download_install), style = MaterialTheme.typography.labelLarge) }
                         }
 
                         is UpdateState.Downloading -> {
-                            Text("正在下载… ${s.percent}%", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                            Text(stringResource(R.string.update_downloading, s.percent), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                             Spacer(Modifier.height(12.dp))
                             LinearProgressIndicator(
                                 progress = { s.percent / 100f },
@@ -215,13 +180,13 @@ fun UpdateScreen(modifier: Modifier) {
 
                         is UpdateState.Ready -> {
                             Text(
-                                "v${s.version} 已下载",
+                                stringResource(R.string.update_downloaded, s.version),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary,
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "点安装会打开系统安装器；如果提示「未知来源」，允许 BinTier 安装应用即可。",
+                                stringResource(R.string.update_install_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = TextSecondary,
                             )
@@ -236,29 +201,29 @@ fun UpdateScreen(modifier: Modifier) {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                            ) { Text("安装", style = MaterialTheme.typography.labelLarge) }
+                            ) { Text(stringResource(R.string.update_install), style = MaterialTheme.typography.labelLarge) }
                         }
 
                         is UpdateState.Failed -> {
-                            Text("检查失败", style = MaterialTheme.typography.titleMedium, color = Danger)
+                            Text(stringResource(R.string.update_failed), style = MaterialTheme.typography.titleMedium, color = Danger)
                             Spacer(Modifier.height(8.dp))
                             Text(s.message, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                             Spacer(Modifier.height(16.dp))
-                            TextButton(onClick = { tick += 1 }) { Text("重试", color = Accent) }
+                            TextButton(onClick = { vm.check() }) { Text(stringResource(R.string.update_retry), color = Accent) }
                         }
                     }
 
                     if (state !is UpdateState.Downloading) {
                         Spacer(Modifier.height(8.dp))
-                        TextButton(onClick = { tick += 1 }) {
-                            Text("重新检查", color = Accent, fontSize = 13.sp)
+                        TextButton(onClick = { vm.check() }) {
+                            Text(stringResource(R.string.update_recheck), color = Accent, fontSize = 13.sp)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "同时查询 GitHub 与 Gitee 的发布，取版本更高的那条；安装包由同一套签名密钥签名。",
+                stringResource(R.string.update_footer),
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary,
                 fontFamily = FontFamily.Default,

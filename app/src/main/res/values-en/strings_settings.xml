@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <string name="settings_section_connection">Connection</string>
+    <string name="settings_per_app_title">Per-app proxy</string>
+    <plurals name="settings_per_app_selected">
+        <item quantity="one">Only %1$d app uses the network</item>
+        <item quantity="other">Only %1$d apps use the network</item>
+    </plurals>
+    <string name="settings_per_app_all">All apps can access the network</string>
+    <string name="settings_per_app_open">Open per-app proxy</string>
+    <string name="settings_auto_reconnect">Auto reconnect</string>
+    <string name="settings_auto_reconnect_value">Restores automatically after network changes (always on)</string>
+
+    <string name="settings_section_core">Core</string>
+    <string name="settings_core_version">Core version</string>
+    <string name="settings_core_version_value">EasyTier 2.7.1 (bundled with the app)</string>
+    <string name="settings_run_mode">Run mode</string>
+    <string name="settings_run_mode_value">Runs in-process, no root required</string>
+
+    <string name="settings_section_diagnostics">Diagnostics</string>
+    <string name="settings_logs_title">Runtime logs</string>
+    <string name="settings_logs_expand_label">Expand runtime logs</string>
+    <string name="settings_logs_collapse_label">Collapse runtime logs</string>
+    <string name="settings_logs_expand">Expand</string>
+    <string name="settings_logs_collapse">Collapse</string>
+
+    <string name="settings_section_about">About</string>
+    <string name="settings_check_update">Check for updates</string>
+    <string name="settings_version_current">Current v%1$s</string>
+    <string name="settings_app_desc">Mobile mesh networking client</string>
+    <string name="settings_data_storage">Data storage</string>
+    <string name="settings_data_storage_value">Configs and keys encrypted with Android Keystore</string>
+</resources>

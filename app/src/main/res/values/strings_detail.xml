@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="detail_back">返回</string>
+    <string name="detail_connection_fallback_title">连接详情</string>
+    <string name="detail_devices_title">设备 · %1$d</string>
+    <string name="detail_devices_empty">还没有其它设备上线。把邀请链接发给对方，或先在桌面端启动一台。</string>
+    <string name="detail_servers_title">服务器 · %1$d</string>
+    <string name="detail_servers_empty">没有使用中继服务器：当前是直连。</string>
+    <string name="detail_events_title">事件</string>
+    <string name="detail_events_empty">暂无事件</string>
+    <string name="detail_badge_self">本机</string>
+    <string name="detail_badge_relay">中继</string>
+    <string name="detail_packet_loss">丢包 %1$.0f%%</string>
+    <string name="detail_traffic_title">流量</string>
+    <string name="detail_traffic_peaks">峰值下载 %1$s · 峰值上传 %2$s</string>
+    <string name="detail_legend_download">下载 · 实线</string>
+    <string name="detail_legend_upload">上传 · 虚线</string>
+    <string name="detail_traffic_now">现在</string>
+    <string name="detail_traffic_sampling_note">每 2 秒采样 · 保留最近 3 分钟</string>
+    <string name="detail_chart_description">流量曲线，%1$s起，当前下载 %2$s，上传 %3$s，峰值 %4$s</string>
+    <string name="detail_minutes_ago">%1$d 分钟前</string>
+    <string name="detail_seconds_ago">%1$d 秒前</string>
+</resources>

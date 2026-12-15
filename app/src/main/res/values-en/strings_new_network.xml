@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_network_title">New instance</string>
+    <string name="new_network_back">Back</string>
+    <string name="new_network_cancel">Cancel</string>
+    <string name="new_network_picker_prompt">What do you want to do? Pick one — you\'ll only fill in the fields that scenario needs.</string>
+    <string name="new_network_picker_hint">Not sure which one? If this is your first time, pick \"Join an existing network\" and paste the link you were sent.</string>
+    <string name="new_network_pick_scene">Select %1$s</string>
+
+    <string name="new_network_scene_join_title">Join an existing network</string>
+    <string name="new_network_scene_join_desc">A friend sent you a bin:// link; paste it to join</string>
+    <string name="new_network_scene_join_badge">Start here</string>
+    <string name="new_network_scene_create_title">Create a new network</string>
+    <string name="new_network_scene_create_desc">Be the first node: pick a network name and secret, then let others join</string>
+    <string name="new_network_scene_server_title">Connect to a server node</string>
+    <string name="new_network_scene_server_desc">You already have a public server or relay; enter its address and connect over TUN</string>
+    <string name="new_network_scene_proxy_title">SOCKS5 proxy only</string>
+    <string name="new_network_scene_proxy_desc">No virtual adapter and no VPN permission needed; apps on this device reach the network through the proxy</string>
+    <string name="new_network_scene_proxy_badge">No permission needed</string>
+
+    <string name="new_network_invite_label">bin:// invite link or TOML</string>
+    <string name="new_network_invite_invalid">Not a valid invite link or TOML</string>
+    <string name="new_network_paste_join">Paste and join</string>
+
+    <string name="new_network_field_device_name">Device name</string>
+    <string name="new_network_field_network_name">Network name</string>
+    <string name="new_network_field_network_secret">Network secret</string>
+    <string name="new_network_helper_secret_create">Creating a network requires a secret</string>
+    <string name="new_network_helper_secret_optional">Leave blank to set no secret</string>
+    <string name="new_network_field_server_addr">Server address</string>
+    <string name="new_network_helper_server_addr">e.g. tcp://host:11010</string>
+    <string name="new_network_field_listen_port">Listen port (optional)</string>
+    <string name="new_network_helper_listen_port">Leave blank to use the default port</string>
+    <string name="new_network_field_socks5_port">Local SOCKS5 port</string>
+    <string name="new_network_port_invalid">Port must be 1–65535</string>
+    <string name="new_network_proxy_note">SOCKS5 on this phone listens only on 127.0.0.1, so each app must support proxy settings itself. For regular apps, use \"Create a new network\" with VPN instead.</string>
+    <string name="new_network_from_address_book">Pick a server from the address book</string>
+    <string name="new_network_create">Create</string>
+    <string name="new_network_create_proxy">Create proxy</string>
+
+    <string name="new_network_field_required">%1$s (required)</string>
+    <string name="new_network_hide_field">Hide %1$s</string>
+    <string name="new_network_show_field">Show %1$s</string>
+</resources>

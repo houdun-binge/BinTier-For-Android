@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_tab_home">Home</string>
+    <string name="app_tab_networks">Networks</string>
+    <string name="app_tab_services">Services</string>
+    <string name="app_tab_servers">Servers</string>
+    <string name="app_tab_settings">Settings</string>
+
+    <string name="app_import_dialog_title">Import network invite</string>
+    <string name="app_import_invalid">This link is not a valid invite and cannot be imported.</string>
+    <string name="app_import_network_name">Network \"%1$s\"</string>
+    <string name="app_import_node_summary">%1$s, %2$s</string>
+    <plurals name="app_import_node_count">
+        <item quantity="one">%1$d server node</item>
+        <item quantity="other">%1$d server nodes</item>
+    </plurals>
+    <plurals name="app_import_subnet_count">
+        <item quantity="one">%1$d proxy subnet</item>
+        <item quantity="other">%1$d proxy subnets</item>
+    </plurals>
+    <string name="app_unknown_network">Unknown network</string>
+    <string name="app_import_overwrite_warning">A network with the same name already exists on this device. Importing will overwrite all of its settings.</string>
+    <string name="app_import_source_hint">This invite was opened by another app. Make sure the source is trustworthy before importing.</string>
+    <string name="app_import_confirm">Import</string>
+    <string name="app_cancel">Cancel</string>
+
+    <string name="app_import_failed">Import failed: not a valid invite link or TOML</string>
+    <string name="app_imported_network">Imported %1$s</string>
+    <string name="app_saved_network">Saved %1$s</string>
+    <string name="app_switched_network">Switched to %1$s</string>
+    <string name="app_network_removed">Network removed</string>
+    <string name="app_server_removed">Removed %1$s</string>
+    <string name="app_server_copied">Copied %1$s</string>
+    <string name="app_undo">Undo</string>
+    <string name="app_no_networks">No networks yet. Import one first.</string>
+    <string name="app_no_app_to_open">No app can open this address; it has been copied.</string>
+    <string name="app_scan_prompt">Place the invite QR code inside the frame</string>
+    <string name="app_clip_server_address">Server address</string>
+    <string name="app_clip_service_address">Service address</string>
+
+    <string name="app_vpn_permission_denied">VPN permission was not granted, so a connection cannot be established</string>
+    <string name="app_vpn_launch_failed">Cannot open the VPN permission screen, so a connection cannot be established</string>
+    <string name="app_vpn_service_start_failed">Failed to start the VPN service, please try again</string>
+</resources>

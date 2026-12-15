@@ -6,11 +6,11 @@ Put your phone on your own virtual private network. It shares a subnet with your
 
 The desktop companion is [BinTier](https://github.com/houdun-binge/bintier). Both sides share the same network configuration and `bin://` invite links, so instances can be imported across platforms.
 
-**Language note:** the app interface is Simplified Chinese. This wiki translates screen names and quotes the original labels where useful.
+**Language note:** the app ships in Simplified Chinese and English, following the system or per-app language setting (Android 13+); other system languages fall back to Simplified Chinese. This wiki uses the English labels and quotes the Chinese labels where useful.
 
 ![Home screen](images/android-home.png)
 
-**Current version:** v1.0.1 · **Requires:** Android 8.0 (API 26)+, arm64 · **License:** Apache-2.0
+**Current version:** v1.0.2 · **Requires:** Android 8.0 (API 26)+, arm64 · **License:** Apache-2.0
 
 ## Start here
 
@@ -51,13 +51,16 @@ The Simplified Chinese wiki: [简体中文首页](https://github.com/houdun-bing
 - **Privacy**: no account, no telemetry. Network configurations and keys are encrypted with the Android Keystore.
 - **Permissions**: VPN consent on the first connection; the installed-app list for per-app proxy; the camera for QR scanning.
 
-## What's new in 1.0.1
+## What's new in 1.0.2
 
-- **Dark theme** with three modes: follow system, light and dark. The dark palette uses a dark-gray background (`#121316`) instead of pure black.
-- **New launcher icon**: a stacked-layer artwork with an adaptive gradient background.
-- **Stability and security fixes**: connecting no longer triggers a reconnect loop when the VPN becomes the system default network; external `bin://` invites always require explicit confirmation before import; saving an edited instance no longer drops its listener ports.
+- **English UI**: the app now ships in Simplified Chinese and English, following the system or per-app language setting (Android 13+). Other system languages fall back to Simplified Chinese.
+- **Navigation and deep links**: secondary pages moved to Jetpack Navigation with typed routes; `bintier://detail` and `bintier://settings` open the connection details and settings pages; the network avatar animates between Home and Details. The bottom tab bar is unchanged.
+- **State layer**: all five tabs and secondary screens run on a single `MainViewModel` / `StateFlow` state layer, with server probing tied to the foreground lifecycle.
+- **Connection correctness**: importing a network or saving edits to the active network while connected restarts the tunnel so the kernel matches the selected configuration; disconnected/reconnecting sessions no longer show stale devices or events.
+- **Import and editing fixes**: invites or TOML with a missing or blank network name are rejected consistently; TOML keys containing digits (`ipv4`, `socks5`, `enable_ipv6`) are parsed again; navigation deep links and dismissed invite dialogs are not replayed on rotation.
+- **Localization polish**: connection status lines, service/member chips and English plural forms are localized; long chip labels wrap instead of clipping.
 
-> The 1.0.1 release uses a new signing key. If you are upgrading from 1.0.0, uninstall the old app first; local configurations will be erased. See [FAQ](FAQ#signature-mismatch-when-upgrading).
+> Upgrading from 1.0.1 works in place with local configurations kept. The 1.0.1 release changed the signing key, so upgrading from 1.0.0 still requires uninstalling the old app first. See [FAQ](FAQ#signature-mismatch-when-upgrading).
 
 ## Use cases
 

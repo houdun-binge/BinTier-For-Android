@@ -1,5 +1,9 @@
 package dev.bintier.android
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +34,7 @@ data class AppColors(
     val textPrimary: Color,
     val textSecondary: Color,
     val divider: Color,
+    val cardBorder: Color,
     val accent: Color,
     val onAccent: Color,
     val accentSoft: Color,
@@ -52,30 +57,32 @@ private val LightColors = AppColors(
     surface = Color(0xFFFFFFFF),
     textPrimary = Color(0xFF1F1F1F),
     textSecondary = Color(0xFF5F6368),
-    divider = Color(0xFFE8EAED),
-    accent = Color(0xFF1A73E8),
+    divider = Color(0xFFDADCE0),
+    cardBorder = Color(0xFFDADCE0),
+    accent = Color(0xFF1967D2),
     onAccent = Color.White,
     accentSoft = Color(0xFFD3E3FD),
     onAccentSoft = Color(0xFF0B57D0),
-    okGreen = Color(0xFF1E8E3E),
+    okGreen = Color(0xFF137333),
     okSoft = Color(0xFFDDF3E4),
     danger = Color(0xFFB3261E),
     dangerSoft = Color(0xFFFCE8E6),
-    warn = Color(0xFFB26A2A),
+    warn = Color(0xFF8A4F1D),
     muted = Color(0xFFB0B6BE),
     track = Color(0xFFF1F3F4),
-    tintBlue = Color(0xFFD7E6FF) to Color(0xFF1A73E8),
-    tintGreen = Color(0xFFDDF3E4) to Color(0xFF1E8E3E),
+    tintBlue = Color(0xFFD7E6FF) to Color(0xFF1558C0),
+    tintGreen = Color(0xFFDDF3E4) to Color(0xFF137333),
     tintPurple = Color(0xFFEADDFF) to Color(0xFF6750A4),
-    tintOrange = Color(0xFFFDE3D1) to Color(0xFFB26A2A),
+    tintOrange = Color(0xFFFDE3D1) to Color(0xFF8A4F1D),
 )
 
 private val DarkColors = AppColors(
     bg = Color(0xFF121316),
-    surface = Color(0xFF1E1F24),
+    surface = Color(0xFF232429),
     textPrimary = Color(0xFFE8EAED),
     textSecondary = Color(0xFF9AA0A6),
     divider = Color(0xFF3C4043),
+    cardBorder = Color(0xFF4A4D52),
     accent = Color(0xFF8AB4F8),
     onAccent = Color(0xFF062E6F),
     accentSoft = Color(0xFF1E3050),
@@ -86,7 +93,7 @@ private val DarkColors = AppColors(
     dangerSoft = Color(0xFF3B2324),
     warn = Color(0xFFF5B26B),
     muted = Color(0xFF9AA0A6),
-    track = Color(0xFF2A2B30),
+    track = Color(0xFF303136),
     tintBlue = Color(0xFF1E3050) to Color(0xFFA8C7FA),
     tintGreen = Color(0xFF23372A) to Color(0xFF81C995),
     tintPurple = Color(0xFF332D41) to Color(0xFFD0BCFF),
@@ -109,6 +116,9 @@ val TextSecondary: Color
 
 val Divider: Color
     @Composable @ReadOnlyComposable get() = LocalAppColors.current.divider
+
+val CardBorder: Color
+    @Composable @ReadOnlyComposable get() = LocalAppColors.current.cardBorder
 
 val Accent: Color
     @Composable @ReadOnlyComposable get() = LocalAppColors.current.accent
@@ -178,7 +188,17 @@ private val LightScheme = lightColorScheme(
     onSurface = LightColors.textPrimary,
     surfaceVariant = LightColors.track,
     onSurfaceVariant = LightColors.textSecondary,
-    outline = LightColors.divider,
+    // 输入框/对话框描边属于交互控件，需要 ≥3:1；卡片描边另用 CardBorder 走装饰层级。
+    outline = LightColors.textSecondary,
+    outlineVariant = LightColors.divider,
+    surfaceContainerLowest = LightColors.surface,
+    surfaceContainerLow = LightColors.surface,
+    surfaceContainer = LightColors.surface,
+    surfaceContainerHigh = LightColors.surface,
+    surfaceContainerHighest = LightColors.surface,
+    inverseSurface = LightColors.textPrimary,
+    inverseOnSurface = LightColors.bg,
+    inversePrimary = DarkColors.accent,
     error = LightColors.danger,
 )
 
@@ -195,7 +215,16 @@ private val DarkScheme = darkColorScheme(
     onSurface = DarkColors.textPrimary,
     surfaceVariant = DarkColors.track,
     onSurfaceVariant = DarkColors.textSecondary,
-    outline = DarkColors.divider,
+    outline = DarkColors.textSecondary,
+    outlineVariant = DarkColors.divider,
+    surfaceContainerLowest = DarkColors.surface,
+    surfaceContainerLow = DarkColors.surface,
+    surfaceContainer = DarkColors.surface,
+    surfaceContainerHigh = DarkColors.surface,
+    surfaceContainerHighest = DarkColors.surface,
+    inverseSurface = DarkColors.track,
+    inverseOnSurface = DarkColors.textPrimary,
+    inversePrimary = DarkColors.accent,
     error = DarkColors.danger,
 )
 
@@ -233,3 +262,36 @@ fun BinTierTheme(
         )
     }
 }
+
+/** 全局动效节奏：时长与曲线集中定义，各页面不再各自调参。 */
+object Motion {
+    /** 即时反馈（状态文字、chip 变色、指示点）。 */
+    const val FeedbackMs = 120
+
+    /** 展开类动效（折叠区、成员列表、日志）。 */
+    const val ExpandMs = 220
+
+    /** 收起类动效，比展开更快。 */
+    const val CollapseMs = 150
+
+    /** 覆盖层进入。 */
+    const val OverlayEnterMs = 250
+
+    /** 覆盖层退出。 */
+    const val OverlayExitMs = 160
+
+    val Standard: Easing = FastOutSlowInEasing
+    val Enter: Easing = LinearOutSlowInEasing
+    val Exit: Easing = FastOutLinearInEasing
+}
+
+/** 大屏断点与页面留白；导航始终用底部栏，大屏只限制内容宽度。 */
+object WindowLayout {
+    val expandedMinWidth = 600.dp
+    val contentMaxWidth = 640.dp
+    val compactPagePadding = 20.dp
+    val expandedPagePadding = 32.dp
+}
+
+/** 页面左右留白：紧凑布局默认 20dp，大屏可覆盖为 32dp。 */
+val LocalPageHorizontalPadding = staticCompositionLocalOf { WindowLayout.compactPagePadding }

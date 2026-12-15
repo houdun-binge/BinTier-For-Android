@@ -186,6 +186,25 @@ object AppStore {
         write(ctx, root)
     }
 
+    /** 撤销删除：把地址簿条目插回原位置（默认追加到末尾）。 */
+    fun restoreServer(ctx: Context, item: ServerItem, index: Int = Int.MAX_VALUE) {
+        val root = read(ctx)
+        val a = arr(root, "servers")
+        val items = ArrayList<JSONObject>()
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            if (o.optString("id") != item.id) items.add(o)
+        }
+        items.add(
+            index.coerceIn(0, items.size),
+            JSONObject().put("id", item.id).put("uri", item.uri).put("note", item.note),
+        )
+        val out = JSONArray()
+        items.forEach { out.put(it) }
+        root.put("servers", out)
+        write(ctx, root)
+    }
+
     // ---- 分应用代理：mode = "all" 全部应用 / "selected" 仅选中的应用 ----
     fun perAppMode(ctx: Context): String = read(ctx).optString("perAppMode", "all")
 

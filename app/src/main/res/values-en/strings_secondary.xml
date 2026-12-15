@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- QrScreen -->
+    <string name="qr_back">Back</string>
+    <string name="qr_network_fallback">Network</string>
+    <string name="qr_title">Invite to %1$s</string>
+    <string name="qr_qr_content_desc">Invite QR code</string>
+    <string name="qr_generating">Generating invite link…</string>
+    <string name="qr_generate_failed">Failed to generate QR code</string>
+    <string name="qr_scan_hint">Scan the QR code with your phone camera, or send the link below to the other person.</string>
+    <string name="qr_secret_warning">The link contains the network key. Anyone with the link can join this network, so only send it to people you trust.</string>
+    <string name="qr_clip_label">BinTier invite</string>
+    <string name="qr_copied">Invite link copied</string>
+    <string name="qr_copy_link">Copy link</string>
+
+    <!-- PerAppScreen -->
+    <string name="per_app_back">Back</string>
+    <string name="per_app_title">Per-app proxy</string>
+    <string name="per_app_intro">Choose which apps\' traffic goes through the network. Other apps keep using your carrier network.</string>
+    <string name="per_app_mode_all">All apps</string>
+    <string name="per_app_mode_selected">Selected apps only</string>
+    <string name="per_app_reconnect_hint">Takes effect after you reconnect.</string>
+    <string name="per_app_loading">Reading app list…</string>
+    <string name="per_app_no_apps">Can\'t read the app list. Allow BinTier to \"get installed apps info\" in the system dialog, or open Settings → Apps → BinTier → Permissions and enable it.</string>
+    <string name="per_app_settings_failed">Can\'t open app settings</string>
+    <string name="per_app_open_settings">Open app settings</string>
+
+    <!-- UpdateScreen -->
+    <string name="update_back">Back</string>
+    <string name="update_title">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_current_version">Current version v%1$s</string>
+    <string name="update_up_to_date">You\'re up to date</string>
+    <string name="update_current_v">Current v%1$s</string>
+    <string name="update_found_new">New version v%1$s available</string>
+    <string name="update_meta">Current v%1$s · %2$s</string>
+    <string name="update_no_apk">No APK</string>
+    <string name="update_page_no_apk">This channel\'s release page has no APK attached; open the page to download manually.</string>
+    <string name="update_open_page">Open release page</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_downloaded">v%1$s downloaded</string>
+    <string name="update_install_hint">Tapping Install opens the system installer; if \"Unknown sources\" appears, allow BinTier to install apps.</string>
+    <string name="update_install">Install</string>
+    <string name="update_failed">Check failed</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_recheck">Check again</string>
+    <string name="update_footer">Queries releases from both GitHub and Gitee and picks the higher version; APKs are signed with the same signing key.</string>
+    <string name="update_error_network">Network error</string>
+    <string name="update_error_no_source">No update source is reachable.</string>
+    <string name="update_error_cancelled">Download cancelled.</string>
+    <string name="update_error_missing_size">The release does not include an APK size, so it cannot be downloaded safely.</string>
+    <string name="update_error_verify">The APK failed verification. The download may be incomplete; please retry.</string>
+    <string name="update_download_in_progress">A download is already in progress. Please wait.</string>
+    <string name="update_error_download">Download failed</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_page1_title">Your phone on your network</string>
+    <string name="onboarding_page1_body">BinTier joins your phone to your own private network: same subnet as your home PC and office server, with no public IP and no third-party relay.</string>
+    <string name="onboarding_page2_title">Import a network</string>
+    <string name="onboarding_page2_body">On your desktop, click \"Share\", copy the bin:// invite link, then come back and paste it here. The link carries the network name and peer address; the key is stored in your phone\'s secure hardware.</string>
+    <string name="onboarding_page3_title">Only the network subnet</string>
+    <string name="onboarding_page3_body">Once enabled, your phone hands only private addresses (such as 10.126.126.x) to BinTier; other traffic still goes through your carrier. Android requires a system VPN authorization on first connect.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_next">Next</string>
+</resources>

@@ -16,15 +16,18 @@ object Invite {
         if (text.isEmpty()) return null
 
         val prefix = PREFIXES.firstOrNull { text.startsWith(it, ignoreCase = true) }
-        if (prefix == null) {
+        val toml = if (prefix == null) {
             // 直接贴 TOML 的情况
-            return if (text.contains("network_name")) normalizeToml(text) else null
+            if (text.contains("network_name")) normalizeToml(text) else null
+        } else {
+            val payload = text.removePrefix(prefix).trim().trim('"', '\'', '`')
+            val json = runCatching { JSONObject(String(decodeUrlSafe(payload), Charsets.UTF_8)) }.getOrNull()
+                ?: return null
+            fromJson(json)
         }
-
-        val payload = text.removePrefix(prefix).trim().trim('"', '\'', '`')
-        val json = runCatching { JSONObject(String(decodeUrlSafe(payload), Charsets.UTF_8)) }.getOrNull()
-            ?: return null
-        return fromJson(json)
+        // 没有可用网络名的配置无法在列表、通知和邀请链接里识别，统一在这里拒绝，
+        // 让粘贴、扫码、外部深链和两个导入弹窗走同一套有效性判断。
+        return toml?.takeIf { networkNameOf(it) != null }
     }
 
     private fun decodeUrlSafe(s: String): ByteArray {
@@ -36,7 +39,7 @@ object Invite {
 
     private fun fromJson(json: JSONObject): String? {
         val network = json.optString("network_name")
-        if (network.isEmpty()) return null
+        if (network.isBlank()) return null
         val secret = json.optString("secret")
         val peers = json.optJSONArray("peers")
 
@@ -77,8 +80,9 @@ object Invite {
         }.joinToString("\n")
     }
 
-    fun networkNameOf(toml: String): String =
-        Regex("""network_name\s*=\s*"([^"]*)"""").find(toml)?.groupValues?.get(1) ?: "未知网络"
+    /** 提取网络名；没有 `network_name` 或值为空时返回 null，显示兜底由调用方按语言决定。 */
+    fun networkNameOf(toml: String): String? =
+        Regex("""network_name\s*=\s*"([^"]*)"""").find(toml)?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
 
     /**
      * 按桌面端的字段生成配置：手机端只负责填表，生成规则与桌面一致，
@@ -142,6 +146,7 @@ object Invite {
     /** 把本地 TOML 还原成邀请链接，用于「分享」给别人的手机。 */
     fun toLink(toml: String): String? {
         val name = Regex("""network_name\s*=\s*"([^"]*)"""").find(toml)?.groupValues?.get(1)
+            ?.takeIf { it.isNotBlank() }
             ?: return null
         val secret = Regex("""network_secret\s*=\s*"([^"]*)"""").find(toml)?.groupValues?.get(1).orEmpty()
         val peers = Regex("""uri\s*=\s*"([^"]+)"""").findAll(toml).map { it.groupValues[1] }.toList()

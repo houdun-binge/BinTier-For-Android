@@ -66,7 +66,7 @@ object UpdateChecker {
     }
 
     /** 两个通道都查；都不通才抛错。 */
-    fun best(): List<Latest> {
+    fun best(ctx: Context): List<Latest> {
         val results = mutableListOf<Latest>()
         var lastError: Throwable? = null
         CHANNELS.forEach { (name, api) ->
@@ -74,7 +74,9 @@ object UpdateChecker {
                 .onSuccess { results.add(it) }
                 .onFailure { lastError = it }
         }
-        if (results.isEmpty()) throw lastError ?: IllegalStateException("没有可用的更新源")
+        if (results.isEmpty()) {
+            throw lastError ?: IllegalStateException(ctx.getString(R.string.update_error_no_source))
+        }
         // 带 APK 的优先，其次版本号高的
         return results.sortedWith(
             compareByDescending<Latest> { it.apk != null }.thenByDescending { versionKey(it.version) },
@@ -95,10 +97,16 @@ object UpdateChecker {
         return false
     }
 
-    fun download(ctx: Context, asset: Asset, onProgress: (Int) -> Unit): File {
+    fun download(
+        ctx: Context,
+        asset: Asset,
+        onProgress: (Int) -> Unit,
+        isActive: () -> Boolean = { true },
+    ): File {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         val dest = File(dir, asset.name)
         if (dest.exists() && asset.size > 0 && dest.length() == asset.size && verify(dest, asset)) return dest
+        if (!isActive()) throw java.io.InterruptedIOException(ctx.getString(R.string.update_error_cancelled))
 
         var conn = (URL(asset.url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15000
@@ -115,12 +123,14 @@ object UpdateChecker {
             }
         }
         val total = conn.contentLengthLong.takeIf { it > 0 } ?: asset.size
-        if (total <= 0) throw IllegalStateException("发布信息里没有安装包大小，无法安全下载")
+        if (total <= 0) throw IllegalStateException(ctx.getString(R.string.update_error_missing_size))
         conn.inputStream.use { input ->
             dest.outputStream().use { out ->
                 val buf = ByteArray(64 * 1024)
                 var read = 0L
                 while (true) {
+                    // 页面关闭/旋转会取消协程；阻塞读之间主动退出，避免旧下载与新下载并发写同一个包。
+                    if (!isActive()) throw java.io.InterruptedIOException(ctx.getString(R.string.update_error_cancelled))
                     val n = input.read(buf)
                     if (n <= 0) break
                     out.write(buf, 0, n)
@@ -132,7 +142,7 @@ object UpdateChecker {
         // 与发布信息里声明的摘要比对；对不上说明包不完整或被篡改，宁可报错也不要交给安装器。
         if (!verify(dest, asset)) {
             dest.delete()
-            throw IllegalStateException("安装包校验失败，可能下载不完整，请重试")
+            throw IllegalStateException(ctx.getString(R.string.update_error_verify))
         }
         return dest
     }

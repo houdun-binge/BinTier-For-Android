@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="services_title">服务</string>
+    <string name="services_subtitle">进网后可直达的网页与端口</string>
+    <string name="services_empty_title">还没有服务</string>
+    <string name="services_empty_body">把常用的内网地址记在这里，连上后一点就打开。</string>
+    <string name="services_open_action">打开 %1$s</string>
+    <string name="services_remove_content_desc">移除服务 %1$s</string>
+    <string name="services_add">添加服务</string>
+    <string name="services_remove_title">移除服务</string>
+    <string name="services_remove_message">「%1$s」会从服务列表里删除。</string>
+    <string name="services_remove_confirm">移除</string>
+    <string name="services_cancel">取消</string>
+    <string name="services_save">保存</string>
+    <string name="services_name_label">名称</string>
+    <string name="services_url_label">地址（可省协议，如 10.126.126.1:8080）</string>
+    <string name="services_type_label">类型</string>
+    <string name="services_type_auto">自动</string>
+    <string name="services_type_rdp">远程桌面</string>
+    <string name="services_type_smb">共享目录</string>
+    <string name="services_type_http">网页</string>
+    <string name="services_type_https">网页 (HTTPS)</string>
+    <string name="services_status_online">在线</string>
+    <string name="services_status_offline">离线</string>
+    <string name="services_status_unknown">未探测</string>
+</resources>

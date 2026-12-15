@@ -12,13 +12,13 @@ The desktop side is [BinTier](https://github.com/houdun-binge/bintier). It share
 
 ## Step 0: Install the APK
 
-1. Download `BinTier-Android-1.0.1.apk` from [GitHub Releases](https://github.com/houdun-binge/BinTier-For-Android/releases) or [Gitee Releases](https://gitee.com/Ru_Liu/BinTier-For-Android/releases).
+1. Download `BinTier-Android-1.0.2.apk` from [GitHub Releases](https://github.com/houdun-binge/BinTier-For-Android/releases) or [Gitee Releases](https://gitee.com/Ru_Liu/BinTier-For-Android/releases).
 2. Allow “Install unknown apps” for the browser or file manager you use.
 3. Install and open BinTier.
 
 Requirements: Android 8.0 (API 26) or newer, arm64 only. The signing certificate SHA-256 is `6e23dc301e275774e419e506ccee6910fba1dd68ff81254b96786e64db32ac60`.
 
-> Upgrading from 1.0.0? Uninstall the old version first. 1.0.1 is signed with a new key, and the local configurations will be erased.
+> Upgrading from 1.0.1? Install over the existing app; local configurations are kept. Upgrading from 1.0.0? Uninstall the old version first — 1.0.1 and later are signed with a new key, and the local configurations will be erased.
 
 ## Step 1: Get an invite from the desktop
 

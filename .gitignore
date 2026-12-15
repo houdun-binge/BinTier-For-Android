@@ -15,6 +15,7 @@ app/src/main/assets/*.toml
 
 # 中间目录
 .build/
+.kotlin/
 .idea/
 *.iml
 
