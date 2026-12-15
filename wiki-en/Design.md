@@ -88,4 +88,4 @@ An empty state is not “no data”; it is “what to do next”:
 - Primary buttons are 50–52 dp tall; list rows and toggles are comfortably tappable.
 - Text does not drop below 11 sp (logs) or 12 sp (metadata), and most body text is 14–15 sp.
 - Color is never the only signal: status chips carry text labels, and probe states pair a dot with a word.
-- The UI ships in Simplified Chinese and English and follows the system or per-app language setting; this wiki uses the English labels and quotes the Chinese labels where useful.
+- The UI ships in Simplified Chinese and English, defaults to Simplified Chinese regardless of the system language, and can be switched to English in Settings → Language; this wiki uses the English labels and quotes the Chinese labels where useful.

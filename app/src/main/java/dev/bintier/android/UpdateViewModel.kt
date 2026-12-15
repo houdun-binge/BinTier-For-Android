@@ -42,7 +42,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
         _state.value = UpdateState.Checking
         checkJob = viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { UpdateChecker.best(getApplication<Application>()) }
+                runCatching { UpdateChecker.best(AppLanguage.wrap(getApplication())) }
             }
             _state.value = result.fold(
                 onSuccess = { list ->
@@ -53,14 +53,14 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
                         UpdateState.UpToDate(UpdateChecker.currentVersion())
                     }
                 },
-                onFailure = { UpdateState.Failed(it.message ?: getApplication<Application>().getString(R.string.update_error_network)) },
+                onFailure = { UpdateState.Failed(it.message ?: getApplication<Application>().appString(R.string.update_error_network)) },
             )
         }
     }
 
     fun download(asset: UpdateChecker.Asset, version: String) {
         if (!downloadInFlight.compareAndSet(false, true)) {
-            EtState.notice(getApplication<Application>().getString(R.string.update_download_in_progress))
+            EtState.notice(getApplication<Application>().appString(R.string.update_download_in_progress))
             return
         }
         _state.value = UpdateState.Downloading(0)
@@ -71,7 +71,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
                 val app = getApplication<Application>()
                 val file = withContext(Dispatchers.IO) {
                     UpdateChecker.download(
-                        ctx = app,
+                        ctx = AppLanguage.wrap(app),
                         asset = asset,
                         onProgress = { p -> _state.value = UpdateState.Downloading(p) },
                         isActive = { job?.isActive == true },
@@ -83,7 +83,7 @@ internal class UpdateViewModel(application: Application) : AndroidViewModel(appl
             } catch (e: Exception) {
                 // 页面已关闭导致的取消不写失败态。
                 if (job?.isActive != false) {
-                    _state.value = UpdateState.Failed(e.message ?: getApplication<Application>().getString(R.string.update_error_download))
+                    _state.value = UpdateState.Failed(e.message ?: getApplication<Application>().appString(R.string.update_error_download))
                 }
             } finally {
                 downloadInFlight.set(false)

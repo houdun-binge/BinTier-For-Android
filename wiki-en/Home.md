@@ -6,7 +6,7 @@ Put your phone on your own virtual private network. It shares a subnet with your
 
 The desktop companion is [BinTier](https://github.com/houdun-binge/bintier). Both sides share the same network configuration and `bin://` invite links, so instances can be imported across platforms.
 
-**Language note:** the app ships in Simplified Chinese and English, following the system or per-app language setting (Android 13+); other system languages fall back to Simplified Chinese. This wiki uses the English labels and quotes the Chinese labels where useful.
+**Language note:** the app ships in Simplified Chinese and English. Simplified Chinese is the default regardless of the system language; switch to English in Settings → Language. This wiki uses the English labels and quotes the Chinese labels where useful.
 
 ![Home screen](images/android-home.png)
 

@@ -8,6 +8,10 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
 
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_zh">简体中文</string>
+    <string name="settings_language_en">English</string>
+
     <string name="settings_section_connection">Connection</string>
     <string name="settings_per_app_title">Per-app proxy</string>
     <plurals name="settings_per_app_selected">

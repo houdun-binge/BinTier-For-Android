@@ -61,6 +61,7 @@ object AppStore {
     private const val KEY = "app_data"
     private const val KEY_ONBOARDED = "onboarded"
     private const val KEY_THEME = "theme_mode"
+    private const val KEY_LANGUAGE = "language"
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -85,6 +86,14 @@ object AppStore {
 
     fun setThemeMode(ctx: Context, mode: String) {
         prefs(ctx).edit().putString(KEY_THEME, mode).apply()
+    }
+
+    /** 应用内语言：zh（默认）/ en，不跟随系统语言。 */
+    fun language(ctx: Context): String =
+        AppLanguage.normalize(prefs(ctx).getString(KEY_LANGUAGE, null))
+
+    fun setLanguage(ctx: Context, language: String) {
+        prefs(ctx).edit().putString(KEY_LANGUAGE, AppLanguage.normalize(language)).apply()
     }
 
     private fun arr(root: JSONObject, name: String): JSONArray = root.optJSONArray(name) ?: JSONArray()

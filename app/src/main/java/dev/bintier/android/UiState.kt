@@ -10,6 +10,7 @@ package dev.bintier.android
 data class AppUiState(
     val tab: Tab = Tab.Home,
     val themeMode: String = "system",
+    val language: String = AppLanguage.DEFAULT,
     val networks: List<Net> = emptyList(),
     val selectedId: String? = null,
     val networkName: String = "",

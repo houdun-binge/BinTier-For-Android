@@ -119,11 +119,13 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             modifier = Modifier,
             themeMode = "light",
+            language = AppLanguage.ZH,
             perAppMode = previewApp.perAppMode,
             allowedCount = previewApp.allowedApps.size,
             logsExpanded = true,
             logs = previewConnection.logs,
             onTheme = {},
+            onLanguage = {},
             onToggleLogs = {},
         )
     }

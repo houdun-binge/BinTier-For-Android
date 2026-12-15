@@ -51,9 +51,9 @@ export JAVA_HOME=D:/dev/jdk21 GRADLE_USER_HOME=D:/dev/gradle-home ANDROID_HOME=D
 D:/dev/gradle-8.9/bin/gradle.bat -p . :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --console=plain
 ```
 
-- 单测：`app/src/test/java/dev/bintier/android/TomlTest.kt`（当前 6 个 JVM 单测）。
+- 单测：`app/src/test/java/dev/bintier/android/`（当前 9 个 JVM 单测，含 TOML 与应用内语言规范化）。
 - `:app:lintDebug` 目前通过；只剩既有警告类别（IconDuplicates / IconLauncherShape / ModifierParameter 等），不要引入新的 lint error。
-- 中英文资源一致性可写脚本校验（`values/strings*.xml` vs `values-en/strings*.xml` 的 key、string/plurals 类型、`%1$s` 占位符、plurals quantity 必须一致）。当前两边各 **393** 个 key。
+- 中英文资源一致性可写脚本校验（`values/strings*.xml` vs `values-en/strings*.xml` 的 key、string/plurals 类型、`%1$s` 占位符、plurals quantity 必须一致）。当前两边各 **396** 个 key。
 
 ## 4. 代码地图与数据流
 
@@ -94,8 +94,8 @@ D:/dev/gradle-8.9/bin/gradle.bat -p . :app:testDebugUnitTest :app:assembleDebug 
 
 ### 国际化（i18n）
 - 默认 `res/values`（简体中文）+ `res/values-en`（English），按文件拆分为 `strings_app/detail/edit/home/networks/new_network/secondary/servers/service/services/settings.xml`（另有 `strings.xml` 放 `app_name`）。
-- 跟随系统或按应用语言（Android 13+ per-app locale）；其他语言回退中文。
-- 文案用 `stringResource` / `pluralStringResource`；`Tab`、`NewNetworkScreen.Scene` 持有 `@StringRes`。不要在 composable 外调用 `stringResource`（ViewModel/Service 用 `getString`）。
+- 默认固定简体中文，不跟随系统语言；用户可在「设置 → 语言」切换 English，偏好由 `AppStore` 持久化（`zh` / `en`），由 `AppLanguage.wrap` 统一覆盖系统语言与系统 per-app locale。
+- 文案用 `stringResource` / `pluralStringResource`；`Tab`、`NewNetworkScreen.Scene` 持有 `@StringRes`。不要在 composable 外调用 `stringResource`（ViewModel/Service 用 `Context.appString(...)` 或 `AppLanguage.wrap(context).getString(...)`，不要直接用 application/service 原生 `getString`，否则会跟随系统语言）。
 - 诊断日志 `EtState.log` 仍为中文（有意保留，见第 9 节）。
 
 ## 5. 真机验证（MIUI 限制与 debug 钩子）
@@ -108,18 +108,20 @@ $adb = 'D:\dev\android-sdk\platform-tools\adb.exe'
 & $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es tab Settings
 & $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es screen detail
 & $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es theme dark
+# 应用内语言（仅 debug）：--es language zh|en，走设置页同一条切换路径
+& $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es language en
 # 动作：connect / disconnect / restart / recreate（等价旋转重建）/ back
 & $adb -s 4a0b1f47 shell am start -n dev.bintier.android/.MainActivity --es action connect
 # 灌入示例数据：--es seed 1
 # 直接信任邀请链接（绕过弹窗）：-a android.intent.action.VIEW -d "bin://..." --ez trusted true
-# app 级英文：& $adb -s 4a0b1f47 shell cmd locale set-app-locales dev.bintier.android --locales en-US
+# 应用内语言在「设置 → 语言」切换并持久化；旧的系统 per-app locale（cmd locale）不再控制界面语言
 ```
 
 - `screen`: `detail | perapp | new | update | edit | qr`
 - 调试意图只在 `BuildConfig.DEBUG` 生效；`onCreate` 只在 `savedInstanceState == null` 时应用（避免旋转重放）。
 - 截图：`adb exec-out screencap -p -d <displayId>`；唤醒：`adb shell cmd power wakeup`。
 - 正式包 `dev.bintier.android` 已装且签名不同：验证 debug 时临时在 `app/build.gradle.kts` 的 debug buildType 加 `applicationIdSuffix = ".uitest"`，验收后**必须删除并重打正常 debug/release 包**。
-- 最近一次（2026-12-15）尝试用 `.uitest` 包安装时 MIUI 返回 `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`（需要解锁/在手机上确认安装），因此 1.0.2 最终修复未重新上真机走查；之后的改动仍需补真机验证。
+- 最近一次（2026-12-15）：`.uitest` 包安装成功（此前曾报 `INSTALL_FAILED_USER_RESTRICTED`）；已真机验证应用内语言默认中文（系统 per-app 为 `en-US` 时仍中文）、切 English、强制停止后持久化、切回中文，验收后已卸载测试包并还原 `applicationIdSuffix`。1.0.2 其他历史修复仍未重新走查；VPN 通知在实际连接中的语言刷新尚未真机验证。
 
 ## 6. 发版流程（发版前先征得用户同意）
 
@@ -169,10 +171,10 @@ $adb = 'D:\dev\android-sdk\platform-tools\adb.exe'
 3. **文档截图**：`docs/screenshots/` 与 `wiki-en/images/` 仍是中文旧截图；可补充英文界面截图与 1.0.2 新页面（详情/引导/更新页）。
 4. **真机冒烟与英文引导**：1.0.2 最终修复未重新装机验证；英文 Onboarding 因 MIUI `pm clear` 被拒未截图验证（可考虑 debug 钩子重置 onboarding，或临时 `.uitest` 包配合安装确认）。
 5. **导航过渡细节**：壳层 ↔ 二级页切换时 `Scaffold` 的 `padding(padding)` 瞬时变化会让底栏/内容在 ~250ms 过渡中跳一下，可平滑处理或统一 inset。
-6. **测试与 CI**：仅 6 个 JVM 单测，无 `androidTest`/Compose UI 测试；CI（`.github/workflows/ci.yml`）只构建 debug APK 并上传 artifact，可加 lint / unit test / release 流程。
+6. **测试与 CI**：仅 9 个 JVM 单测，无 `androidTest`/Compose UI 测试；CI（`.github/workflows/ci.yml`）只构建 debug APK 并上传 artifact，可加 lint / unit test / release 流程。
 7. **构建脚本**：`build-apk.ps1 -Release` 成功后打印的是 `app-release-unsigned.apk` 路径，实际签名产物是 `app-release.apk`，建议修正提示。
 8. **日志语言**：`EtState.log` 诊断日志仍硬编码中文，英文界面下运行日志是中文；是否本地化需产品决定（至少不要把用户可见状态写入日志）。
-9. **应用内语言选择**：目前只有跟随系统/per-app locale，没有应用内语言设置；如需要可在设置页加语言项。
+9. **应用内语言选择**：已完成初版——默认简体中文（不跟随系统），设置页可切换 English，偏好持久化到 `AppStore`；后续如需更多语言可在 `AppLanguage` 与 `strings.xml` 中扩展。
 10. **备份/迁移**：`ConfigStore` 单 blob 加密存储，无导出/迁移；改存储结构时注意旧数据兼容。
 
 **已知限制（非 bug，见 README）**：只路由内网网段；后台存活依赖厂商省电策略；SOCKS5 仅监听 `127.0.0.1`；内核随 APK 打包，无“内核中心”。

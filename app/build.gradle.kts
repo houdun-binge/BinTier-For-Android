@@ -50,6 +50,13 @@ android {
         buildConfig = true
     }
 
+    // 应用内语言切换需要 APK/AAB 同时携带中英文资源，不能被 App Bundle 按语言拆走。
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -92,7 +92,7 @@ Configuration export/import is on the roadmap.
 
 ## Is the app available in English?
 
-Yes, since 1.0.2. The app ships in Simplified Chinese and English. English is selected when the system or per-app language is English (Android 13+ lets you set the app language in system settings); other system languages fall back to Simplified Chinese. This wiki uses the English labels and quotes the Chinese labels where useful; the tab glossary is in [Features](Features#features).
+Yes. The app ships in Simplified Chinese and English. Simplified Chinese is the default regardless of the system language; open Settings → Language and choose English. The preference is persisted on the device. This wiki uses the English labels and quotes the Chinese labels where useful; the tab glossary is in [Features](Features#features).
 
 ## Can I run it on an emulator or an x86 device?
 
@@ -125,6 +125,5 @@ Removing the currently connected network does disconnect it. Removing another ne
 - SOCKS5 mode is loopback-only.
 - The kernel version is fixed per APK release.
 - No configuration export/import yet.
-- No English UI yet.
 
 See [Home](Home) for the roadmap.

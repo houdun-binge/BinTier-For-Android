@@ -47,11 +47,13 @@ import androidx.compose.ui.unit.sp
 fun SettingsScreen(
     modifier: Modifier,
     themeMode: String,
+    language: String,
     perAppMode: String,
     allowedCount: Int,
     logsExpanded: Boolean,
     logs: List<String>,
     onTheme: (String) -> Unit,
+    onLanguage: (String) -> Unit,
     onToggleLogs: () -> Unit,
 ) {
     val logsOpen = logsExpanded
@@ -71,34 +73,21 @@ fun SettingsScreen(
                     "light" to stringResource(R.string.settings_theme_light),
                     "dark" to stringResource(R.string.settings_theme_dark),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    modes.forEach { (mode, label) ->
-                        val active = themeMode == mode
-                        Surface(
-                            color = if (active) Accent else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier
-                                .weight(1f)
-                                .selectable(
-                                    selected = active,
-                                    role = Role.RadioButton,
-                                ) {
-                                    onTheme(mode)
-                                },
-                        ) {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (active) OnAccent else TextPrimary,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 10.dp),
-                            )
-                        }
-                    }
-                }
+                ChoiceRow(options = modes, selected = themeMode, onSelect = onTheme)
+            }
+        }
+
+        item {
+            SettingsSection(stringResource(R.string.settings_section_language)) {
+                val languages = listOf(
+                    AppLanguage.ZH to stringResource(R.string.settings_language_zh),
+                    AppLanguage.EN to stringResource(R.string.settings_language_en),
+                )
+                ChoiceRow(
+                    options = languages,
+                    selected = AppLanguage.normalize(language),
+                    onSelect = onLanguage,
+                )
             }
         }
 
@@ -215,6 +204,40 @@ fun SettingsScreen(
                 InfoRow(
                     stringResource(R.string.settings_data_storage),
                     stringResource(R.string.settings_data_storage_value),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            val active = selected == value
+            Surface(
+                color = if (active) Accent else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .weight(1f)
+                    .selectable(
+                        selected = active,
+                        role = Role.RadioButton,
+                    ) { onSelect(value) },
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (active) OnAccent else TextPrimary,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
                 )
             }
         }

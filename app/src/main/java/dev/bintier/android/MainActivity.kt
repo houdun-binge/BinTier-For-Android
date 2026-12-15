@@ -133,11 +133,16 @@ class MainActivity : ComponentActivity() {
             vm.setTab(Tab.Networks)
         }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         onboarded = AppStore.onboardingDone(this)
         EtState.themeMode = AppStore.themeMode(this)
+        EtState.language = AppStore.language(this)
         // 在主题与持久化数据就绪后创建：StateFlow 的初始快照不会拿到默认值。
         vm = ViewModelProvider(this)[MainViewModel::class.java]
         // 深色下启动瞬间先用深底铺窗，避免第一帧闪白。
@@ -333,6 +338,7 @@ class MainActivity : ComponentActivity() {
                                                     onOpenService = ::openService,
                                                     onRemoveNetwork = ::removeNetwork,
                                                     onScan = ::startScan,
+                                                    onLanguage = ::setLanguage,
                                                     onOpenLogs = {
                                                         vm.setTab(Tab.Settings)
                                                         vm.setLogsExpanded(true)
@@ -435,7 +441,8 @@ class MainActivity : ComponentActivity() {
         val hasScreen = intent?.getStringExtra("screen") != null
         val action = intent?.getStringExtra("action")
         val theme = intent?.getStringExtra("theme")
-        if (!hasTab && !hasScreen && action == null && theme == null) return
+        val language = intent?.getStringExtra("language")
+        if (!hasTab && !hasScreen && action == null && theme == null && language == null) return
         // 调试机上 adb input 常被系统收走，这里留一个口子直接走连接/断开逻辑。
         when (action) {
             // 验收状态恢复：等价于旋转/配置变更，重建后走 restoreUiState。
@@ -471,12 +478,20 @@ class MainActivity : ComponentActivity() {
                 else -> "system"
             }
             vm.setTheme(mode)
-            if (!hasTab && !hasScreen) return
+            if (!hasTab && !hasScreen && language == null) return
         }
         // 先把二级页面退回壳层，避免上一次调试留下的状态叠在上面
         pendingReset = true
         intent?.getStringExtra("tab")?.let { name ->
             Tab.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { vm.setTab(it) }
+        }
+        // --es language zh|en：走设置页同一条切换路径；切换后需要重建 Activity 应用新资源。
+        if (language != null) {
+            val normalized = AppLanguage.normalize(language)
+            if (normalized != AppStore.language(this)) {
+                setLanguage(normalized)
+                return
+            }
         }
         pendingRoute = when (intent?.getStringExtra("screen")) {
             "perapp" -> PerAppRoute
@@ -708,6 +723,21 @@ class MainActivity : ComponentActivity() {
         startService(Intent(this, EasyTierVpnService::class.java).setAction(EasyTierVpnService.ACTION_STOP))
     }
 
+    private fun setLanguage(language: String) {
+        val normalized = AppLanguage.normalize(language)
+        if (normalized == AppStore.language(this)) return
+        vm.setLanguage(normalized)
+        if (EtState.state != ConnState.Idle) {
+            runCatching {
+                startService(
+                    Intent(this, EasyTierVpnService::class.java)
+                        .setAction(EasyTierVpnService.ACTION_REFRESH_NOTIFICATION),
+                )
+            }
+        }
+        recreate()
+    }
+
     private companion object {
         const val KEY_CONSUMED_LINK = "consumed_link"
         const val KEY_TAB = "ui_tab"
@@ -840,6 +870,7 @@ private fun Shell(
     onOpenService: (ServiceItem) -> Unit,
     onRemoveNetwork: (String) -> Unit,
     onScan: () -> Unit,
+    onLanguage: (String) -> Unit,
     onOpenLogs: () -> Unit,
 ) {
     // 壳层内的返回：先回首页 tab，已经在首页才退出。
@@ -903,11 +934,13 @@ private fun Shell(
                 Tab.Settings -> SettingsScreen(
                     modifier = modifier,
                     themeMode = app.themeMode,
+                    language = app.language,
                     perAppMode = app.perAppMode,
                     allowedCount = app.allowedApps.size,
                     logsExpanded = app.logsExpanded,
                     logs = connection.logs,
                     onTheme = vm::setTheme,
+                    onLanguage = onLanguage,
                     onToggleLogs = { vm.setLogsExpanded(!app.logsExpanded) },
                 )
             }

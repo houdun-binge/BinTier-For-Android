@@ -32,6 +32,7 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
     private fun appSnapshot(): AppUiState = AppUiState(
         tab = EtState.tab,
         themeMode = EtState.themeMode,
+        language = EtState.language,
         networks = EtState.networks,
         selectedId = EtState.selectedId,
         networkName = EtState.networkName,
@@ -66,6 +67,7 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
 
     /** 从加密存储重新载入业务数据；Activity 启动和写操作后调用。 */
     fun refreshFromStores() {
+        EtState.language = AppStore.language(appContext)
         EtState.networks = ConfigStore.list(appContext)
         EtState.selectedId = ConfigStore.selectedId(appContext) ?: EtState.networks.firstOrNull()?.id
         EtState.networkName = ConfigStore.current(appContext)?.name ?: ""
@@ -85,6 +87,11 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
         AppStore.setThemeMode(appContext, mode)
     }
 
+    fun setLanguage(language: String) {
+        EtState.language = AppLanguage.normalize(language)
+        AppStore.setLanguage(appContext, EtState.language)
+    }
+
     fun setLogsExpanded(expanded: Boolean) {
         EtState.logsExpanded = expanded
     }
@@ -96,7 +103,7 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
         refreshFromStores()
         EtState.tab = Tab.Home
         EtState.log("已导入 ${net.name}")
-        EtState.notice(appContext.getString(R.string.app_imported_network, net.name))
+        EtState.notice(appContext.appString(R.string.app_imported_network, net.name))
         return net
     }
 
@@ -107,7 +114,7 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
         ConfigStore.select(appContext, id)
         refreshFromStores()
         EtState.log("已切换到 ${EtState.networkName}")
-        EtState.notice(appContext.getString(R.string.app_switched_network, EtState.networkName))
+        EtState.notice(appContext.appString(R.string.app_switched_network, EtState.networkName))
         return wasActive
     }
 
@@ -118,7 +125,7 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
         ConfigStore.remove(appContext, id)
         refreshFromStores()
         EtState.log("已移除网络")
-        EtState.notice(appContext.getString(R.string.app_network_removed))
+        EtState.notice(appContext.appString(R.string.app_network_removed))
         return wasActive && removingCurrent
     }
 
@@ -156,8 +163,8 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
         EtState.serverStatus = EtState.serverStatus - server.uri
         EtState.serverProbing = EtState.serverProbing - server.uri
         EtState.notice(
-            appContext.getString(R.string.app_server_removed, label),
-            appContext.getString(R.string.app_undo),
+            appContext.appString(R.string.app_server_removed, label),
+            appContext.appString(R.string.app_undo),
         ) {
             AppStore.restoreServer(appContext, server, index)
             EtState.servers = AppStore.servers(appContext)
@@ -169,9 +176,9 @@ internal class MainViewModel(application: Application) : AndroidViewModel(applic
 
     fun copyServer(uri: String) {
         val cm = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText(appContext.getString(R.string.app_clip_server_address), uri))
+        cm.setPrimaryClip(ClipData.newPlainText(appContext.appString(R.string.app_clip_server_address), uri))
         EtState.log("已复制 $uri")
-        EtState.notice(appContext.getString(R.string.app_server_copied, uri))
+        EtState.notice(appContext.appString(R.string.app_server_copied, uri))
     }
 
     fun setPerApp(mode: String, allowed: Set<String>) {

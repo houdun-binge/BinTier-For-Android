@@ -52,6 +52,8 @@ object EtState {
     val txHistory = mutableStateListOf<Long>()
     /** 外观：system / light / dark，由 AppStore 持久化。 */
     var themeMode by mutableStateOf("system")
+    /** 应用内语言：zh（默认中文）/ en，由 AppStore 持久化，不跟随系统。 */
+    var language by mutableStateOf(AppLanguage.DEFAULT)
     /** 外部 Intent 带来的邀请链接：等用户在确认弹窗里点「导入」后才写入。 */
     var pendingImport by mutableStateOf<String?>(null)
 

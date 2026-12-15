@@ -11,6 +11,7 @@ import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import androidx.annotation.StringRes
 import com.easytier.jni.EasyTierJNI
 import org.json.JSONObject
 import java.util.Locale
@@ -27,6 +28,7 @@ class EasyTierVpnService : VpnService() {
         const val ACTION_START = "dev.bintier.android.START"
         const val ACTION_STOP = "dev.bintier.android.STOP"
         const val ACTION_RESTART = "dev.bintier.android.RESTART"
+        const val ACTION_REFRESH_NOTIFICATION = "dev.bintier.android.REFRESH_NOTIFICATION"
         private const val CHANNEL_ID = "bintier_vpn"
         private const val NOTI_ID = 1001
         private const val MAX_BACKOFF_MS = 30_000L
@@ -77,6 +79,14 @@ class EasyTierVpnService : VpnService() {
                 restartAll()
                 return START_STICKY
             }
+            ACTION_REFRESH_NOTIFICATION -> {
+                if (!running) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                refreshNotification()
+                return START_STICKY
+            }
         }
         startAll()
         return START_STICKY
@@ -88,7 +98,7 @@ class EasyTierVpnService : VpnService() {
         // 先停内核与 TUN，但不把自己降级成普通服务：在整个重启窗口里保持前台，
         // 否则 stopForeground 与 startForeground 之间服务可能被系统回收。
         stopAll(keepForeground = true)
-        EtState.set(ConnState.Connecting, getString(R.string.service_detail_switching_network))
+        EtState.set(ConnState.Connecting, localized(R.string.service_detail_switching_network))
         startAll()
     }
 
@@ -96,8 +106,8 @@ class EasyTierVpnService : VpnService() {
         if (running) return
         running = true
         createChannel()
-        startForeground(NOTI_ID, buildNotification(getString(R.string.service_notif_connecting)))
-        EtState.set(ConnState.Connecting, getString(R.string.service_detail_starting_kernel))
+        startForeground(NOTI_ID, buildNotification(localized(R.string.service_notif_connecting)))
+        EtState.set(ConnState.Connecting, localized(R.string.service_detail_starting_kernel))
         EtState.log("VpnService 启动")
         watchNetworks()
         val gen = synchronized(sessionLock) { ++session }
@@ -150,7 +160,7 @@ class EasyTierVpnService : VpnService() {
         if (cfg == null) {
             synchronized(sessionLock) {
                 if (!isActive(gen)) return false
-                fail(getString(R.string.service_detail_no_config))
+                fail(localized(R.string.service_detail_no_config))
             }
             return false
         }
@@ -179,7 +189,7 @@ class EasyTierVpnService : VpnService() {
             synchronized(sessionLock) {
                 if (!isActive(gen)) return false
                 EtState.log("内核启动失败: ${EasyTierJNI.getLastError()}")
-                EtState.set(ConnState.Connecting, getString(R.string.service_detail_kernel_retry))
+                EtState.set(ConnState.Connecting, localized(R.string.service_detail_kernel_retry))
             }
             return false
         }
@@ -193,7 +203,7 @@ class EasyTierVpnService : VpnService() {
                 virtualAddr = "127.0.0.1:$socks5"
                 EtState.set(ConnState.Connected, "SOCKS5 127.0.0.1:$socks5")
                 EtState.log("代理模式：SOCKS5 监听 $socks5")
-                updateNotification(getString(R.string.service_notif_socks5_proxy, "127.0.0.1:$socks5"))
+                updateNotification(localized(R.string.service_notif_socks5_proxy, "127.0.0.1:$socks5"))
                 true
             }
             if (!committed) return false
@@ -250,7 +260,7 @@ class EasyTierVpnService : VpnService() {
             virtualAddr = ip
             EtState.set(ConnState.Connected, "$ip/$plen")
             EtState.log("已连接 $ip/$plen")
-            updateNotification(getString(R.string.service_notif_connected, ip))
+            updateNotification(localized(R.string.service_notif_connected, ip))
         }
         startProbing(gen)
         return true
@@ -380,7 +390,7 @@ class EasyTierVpnService : VpnService() {
                     if (isActive(gen)) {
                         EtState.nodes = emptyList()
                         EtState.events = emptyList()
-                        EtState.set(ConnState.Connecting, getString(R.string.service_detail_network_changed_reconnect))
+                        EtState.set(ConnState.Connecting, localized(R.string.service_detail_network_changed_reconnect))
                     }
                 }
                 return
@@ -393,7 +403,7 @@ class EasyTierVpnService : VpnService() {
                     EtState.log("内核实例已退出，准备重建")
                     EtState.nodes = emptyList()
                     EtState.events = emptyList()
-                    EtState.set(ConnState.Connecting, getString(R.string.service_detail_disconnected_reconnect))
+                    EtState.set(ConnState.Connecting, localized(R.string.service_detail_disconnected_reconnect))
                     return
                 }
                 continue
@@ -413,7 +423,7 @@ class EasyTierVpnService : VpnService() {
                     EtState.txRate = (((now.second - prev.second).coerceAtLeast(0)) / dt).toLong()
                     EtState.pushRate(EtState.rxRate, EtState.txRate)
                     updateNotification(
-                        getString(
+                        localized(
                             R.string.service_notif_connected_rates,
                             virtualAddr,
                             rate(EtState.rxRate),
@@ -650,7 +660,7 @@ class EasyTierVpnService : VpnService() {
     private fun fail(msg: String) {
         EtState.set(ConnState.Failed, msg)
         EtState.log("失败: $msg")
-        updateNotification(getString(R.string.service_notif_failed))
+        updateNotification(localized(R.string.service_notif_failed))
     }
 
     private fun stopAll(keepForeground: Boolean = false) {
@@ -695,15 +705,13 @@ class EasyTierVpnService : VpnService() {
 
     private fun createChannel() {
         val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    getString(R.string.service_channel_name),
-                    NotificationManager.IMPORTANCE_LOW,
-                ),
-            )
-        }
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                localized(R.string.service_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
+        )
     }
 
     private fun buildNotification(text: String): Notification {
@@ -721,7 +729,7 @@ class EasyTierVpnService : VpnService() {
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_stat_bintier)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, getString(R.string.service_notif_disconnect), stop).build())
+            .addAction(Notification.Action.Builder(null, localized(R.string.service_notif_disconnect), stop).build())
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setOngoing(true)
@@ -734,4 +742,29 @@ class EasyTierVpnService : VpnService() {
         } catch (_: Exception) {
         }
     }
+
+    private fun refreshNotification() {
+        createChannel()
+        val message = when (EtState.state) {
+            ConnState.Connecting -> localized(R.string.service_notif_connecting)
+            ConnState.Connected -> when {
+                virtualAddr.startsWith("127.0.0.1:") ->
+                    localized(R.string.service_notif_socks5_proxy, virtualAddr)
+                EtState.rxRate > 0 || EtState.txRate > 0 ->
+                    localized(
+                        R.string.service_notif_connected_rates,
+                        virtualAddr,
+                        rate(EtState.rxRate),
+                        rate(EtState.txRate),
+                    )
+                else -> localized(R.string.service_notif_connected, virtualAddr)
+            }
+            ConnState.Failed -> localized(R.string.service_notif_failed)
+            ConnState.Idle -> return
+        }
+        updateNotification(message)
+    }
+
+    private fun localized(@StringRes resId: Int, vararg args: Any): String =
+        AppLanguage.wrap(this).getString(resId, *args)
 }

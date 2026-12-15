@@ -1,6 +1,6 @@
 # Features
 
-The app has five bottom tabs. This page walks through each of them. Screenshots were captured in Simplified Chinese; since 1.0.2 the app also ships an English UI, and the Chinese labels are quoted alongside the English ones.
+The app has five bottom tabs. This page walks through each of them. Screenshots were captured in Simplified Chinese; the app defaults to Simplified Chinese and lets you switch to English in Settings → Language. The Chinese labels are quoted alongside the English ones.
 
 | Tab (English) | Label in the app | Responsibility |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ The app has five bottom tabs. This page walks through each of them. Screenshots 
 | Networks | 网络 | Saved networks, import/scan/create, sharing, member notes |
 | Services | 服务 | Private-LAN addresses you open often |
 | Servers | 服务器 | Address book of public relays |
-| Settings | 设置 | Appearance, per-app proxy, logs, updates |
+| Settings | 设置 | Appearance, language, per-app proxy, logs, updates |
 
 ## Home
 
@@ -114,6 +114,8 @@ The Servers tab is an address book of public relays.
 ![Settings screen](images/android-settings.png)
 
 **Appearance** — theme mode: Follow system (跟随系统), Light (浅色), Dark (深色). The choice is persisted and applied before the first frame to avoid a white flash.
+
+**Language** — Simplified Chinese (简体中文) is the default regardless of the system language; choose English to switch the whole UI and user-visible notifications. The choice is persisted on the device.
 
 **Connection**
 

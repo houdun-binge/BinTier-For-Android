@@ -34,7 +34,7 @@ Download `BinTier-Android-*.apk` from [Releases](https://github.com/houdun-binge
 - Automatic recovery: if the kernel instance exits or the system network changes, the service reconnects with backoff — no manual tap needed
 - The first connection goes through the system VPN consent dialog; after that it never asks again
 - Light, dark and follow-system themes, with a dark-gray palette designed to stay readable at night
-- Simplified Chinese and English interface following the system or per-app language setting; `bintier://detail` and `bintier://settings` deep links jump straight to the details and settings pages
+- Simplified Chinese by default regardless of the system language, with English selectable in Settings → Language; `bintier://detail` and `bintier://settings` deep links jump straight to the details and settings pages
 
 ### Join a network
 
@@ -80,7 +80,7 @@ Compose UI  →  VpnService (creates TUN, hands over the fd)  →  JNI  →  Eas
 
 ## A note on language
 
-The app ships in Simplified Chinese and English. It follows the system or per-app language setting on Android 13+ and falls back to Simplified Chinese on other languages. This README and the English wiki use the English labels; the Chinese README quotes the original labels.
+The app ships in Simplified Chinese and English. Simplified Chinese is the default regardless of the system language; switch to English in Settings → Language. This README and the English wiki use the English labels; the Chinese README quotes the original labels.
 
 ## Install
 
