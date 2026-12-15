@@ -148,9 +148,9 @@ $adb = 'D:\dev\android-sdk\platform-tools\adb.exe'
 
 ## 7. 当前进度（2026-12-15）
 
-- **v1.0.2 已发布**：Gitee Release id `1456226`、GitHub Release `v1.0.2`，两边都挂着 `BinTier-Android-1.0.2.apk`（48,558,237 字节，SHA-256 `4b2fac28cbb869f98aa793698c88c6fa0652ec6b438c0be1b38458f58575ba31`，已下载/摘要校验）；含 1.0.2 的合并提交 `2bf03f3` 已推到两远端，标签 `v1.0.2` = `5f15f44`（在其上仅追加了交接文档 `AGENTS.md`）。
+- **v1.0.2 已覆盖重发（2026-12-15）**：Gitee Release id `1456226`、GitHub Release `v1.0.2` 的 `BinTier-Android-1.0.2.apk` 已替换为本次构建（48,559,565 字节，SHA-256 `ccd6fed77db684a9ca8d67667986786e6117dec87d7cfe5254e78e7631142c21`）；`master` 与标签 `v1.0.2` 均已推到两远端。标签此前曾指向 `5f15f44`，历史中的合并提交 `2bf03f3` 保留。
 - **1.0.2 包含的主要工作**：
-  - 英文界面（i18n 资源 393 key × 中英；跟随系统/per-app locale；plurals；英文溢出换行）
+  - 中英文界面（默认固定简体中文、不受系统语言影响；设置页可切换 English；i18n 资源 396 key × 中英；反馈提示与 VPN 通知跟随语言；plurals 与英文换行）
   - 状态层重构（`MainViewModel` + `StateFlow`，所有 Tab/二级页状态与回调提升）
   - Navigation Compose 类型化路由（保留底部栏）+ `bintier://detail` / `bintier://settings` 深链 + SharedTransitionLayout 头像过渡
   - 整页 `@Preview` + JVM 单测

@@ -53,7 +53,7 @@ The Simplified Chinese wiki: [简体中文首页](https://github.com/houdun-bing
 
 ## What's new in 1.0.2
 
-- **English UI**: the app now ships in Simplified Chinese and English, following the system or per-app language setting (Android 13+). Other system languages fall back to Simplified Chinese.
+- **Language selector**: Simplified Chinese is the default regardless of the system language; switch to English in Settings → Language. The choice is persisted and also updates user-visible notifications and feedback.
 - **Navigation and deep links**: secondary pages moved to Jetpack Navigation with typed routes; `bintier://detail` and `bintier://settings` open the connection details and settings pages; the network avatar animates between Home and Details. The bottom tab bar is unchanged.
 - **State layer**: all five tabs and secondary screens run on a single `MainViewModel` / `StateFlow` state layer, with server probing tied to the foreground lifecycle.
 - **Connection correctness**: importing a network or saving edits to the active network while connected restarts the tunnel so the kernel matches the selected configuration; disconnected/reconnecting sessions no longer show stale devices or events.
