@@ -7,10 +7,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -103,6 +106,9 @@ class MainActivity : ComponentActivity() {
     /** 调试意图待执行的导航目的地（仅 debug 包会写入）。 */
     private var pendingRoute by mutableStateOf<Any?>(null)
 
+    /** 调试意图待直接打开的远程桌面；不进入任何持久化状态。 */
+    private var pendingRemoteDesktop: RemoteDesktopTarget? = null
+
     /** 调试意图是否要求先退回壳层，避免旧覆盖层叠加。 */
     private var pendingReset by mutableStateOf(false)
 
@@ -120,6 +126,23 @@ class MainActivity : ComponentActivity() {
     // 只负责启动：不能在回调里再调 askNotificationThenStart，否则已授权时会自循环。
     private val notifPerm =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { startVpn() }
+
+    /** 屏幕共享先申请通知权限，再拉起系统 MediaProjection 录屏授权。 */
+    private val screenShareProjection =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            if (result.resultCode == RESULT_OK && data != null) {
+                vm.startScreenShare(result.resultCode, data)
+            } else {
+                vm.setScreenShareError(ScreenShareError.ProjectionDenied)
+                EtState.log("用户拒绝了屏幕共享授权")
+            }
+        }
+
+    private val screenShareNotifPerm =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            launchScreenShareConsent()
+        }
 
     /** 扫码加入：识别到内容后走和粘贴链接完全相同的导入逻辑。 */
     private val scanLauncher =
@@ -172,6 +195,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val app by vm.appState.collectAsStateWithLifecycle()
             val connection by vm.connection.collectAsStateWithLifecycle()
+            // 远程桌面只在已连接 EasyTier 且拿到隧道地址后可用；范围同时作为查看端
+            // 目标校验和被控端地址/对端过滤的唯一来源。
+            val remoteLanScope = if (connection.state == ConnState.Connected) {
+                RemoteDesktop.lanScope(connection.virtualCidr, connection.nodes)
+            } else {
+                null
+            }
             val dark = when (app.themeMode) {
                 "light" -> false
                 "dark" -> true
@@ -244,7 +274,17 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(pendingReset, pendingRoute) {
                         if (pendingReset) {
                             pendingReset = false
+                            vm.closeRemoteDesktop()
                             navController.popBackStack(ShellRoute, inclusive = false)
+                        }
+                        pendingRemoteDesktop?.let { target ->
+                            pendingRemoteDesktop = null
+                            if (vm.openRemoteDesktop(target)) {
+                                navController.navigatePage(RemoteDesktopViewerRoute)
+                            } else {
+                                navController.navigatePage(RemoteDesktopRoute)
+                            }
+                            return@LaunchedEffect
                         }
                         pendingRoute?.let { route ->
                             pendingRoute = null
@@ -336,6 +376,9 @@ class MainActivity : ComponentActivity() {
                                                     onSelect = ::selectNetwork,
                                                     onShare = ::shareInvite,
                                                     onOpenService = ::openService,
+                                                    onOpenRemoteDesktop = {
+                                                        navController.navigatePage(RemoteDesktopRoute)
+                                                    },
                                                     onRemoveNetwork = ::removeNetwork,
                                                     onScan = ::startScan,
                                                     onLanguage = ::setLanguage,
@@ -410,6 +453,59 @@ class MainActivity : ComponentActivity() {
                                             entry.toRoute<ShareQrRoute>().netId,
                                         )
                                     }
+                                    composable<RemoteDesktopRoute> {
+                                        RemoteDesktopScreen(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            prefs = app.remoteDesktopPrefs,
+                                            onPrefsChange = vm::setRemoteDesktopPrefs,
+                                            onConnect = { target ->
+                                                if (vm.openRemoteDesktop(target)) {
+                                                    navController.navigatePage(RemoteDesktopViewerRoute)
+                                                }
+                                            },
+                                            onOpenHost = {
+                                                navController.navigatePage(RemoteDesktopHostRoute)
+                                            },
+                                            lanScope = remoteLanScope,
+                                        )
+                                    }
+                                    composable<RemoteDesktopViewerRoute> {
+                                        // 跳转前 EtState 已同步写入；直接取当前会话，避免 StateFlow
+                                        // 首帧仍为 null 时被误判为进程恢复并立刻退栈。
+                                        val session = vm.currentRemoteDesktopSession()
+                                        if (session == null || remoteLanScope == null) {
+                                            LaunchedEffect(Unit) {
+                                                if (session != null) vm.closeRemoteDesktop()
+                                                val entry = navController.currentBackStackEntry
+                                                if (entry?.destination?.hasRoute<RemoteDesktopViewerRoute>() == true) {
+                                                    navController.popBackStack()
+                                                }
+                                            }
+                                        } else {
+                                            RemoteDesktopViewerScreen(
+                                                modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                                target = session.target,
+                                                prefs = session.prefs,
+                                                onDisconnect = {
+                                                    vm.closeRemoteDesktop()
+                                                    navController.popBackStack()
+                                                },
+                                            )
+                                        }
+                                    }
+                                    composable<RemoteDesktopHostRoute> {
+                                        RemoteDesktopHostScreen(
+                                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                            state = app.screenShare,
+                                            lanScope = remoteLanScope,
+                                            onStart = ::requestScreenShare,
+                                            onStop = vm::stopScreenShare,
+                                            onSetControl = vm::setScreenShareControl,
+                                            onOpenAccessibility = ::openAccessibilitySettings,
+                                            onRefresh = vm::refreshScreenShareState,
+                                            onCopyLink = vm::copyScreenShareLink,
+                                        )
+                                    }
                                     composable<UpdateRoute> {
                                         UpdateScreen(androidx.compose.ui.Modifier.fillMaxSize())
                                     }
@@ -421,6 +517,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::vm.isInitialized) vm.refreshScreenShareState()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -442,7 +543,8 @@ class MainActivity : ComponentActivity() {
         val action = intent?.getStringExtra("action")
         val theme = intent?.getStringExtra("theme")
         val language = intent?.getStringExtra("language")
-        if (!hasTab && !hasScreen && action == null && theme == null && language == null) return
+        val remoteAddress = intent?.getStringExtra("remote")
+        if (!hasTab && !hasScreen && action == null && theme == null && language == null && remoteAddress == null) return
         // 调试机上 adb input 常被系统收走，这里留一个口子直接走连接/断开逻辑。
         when (action) {
             // 验收状态恢复：等价于旋转/配置变更，重建后走 restoreUiState。
@@ -478,7 +580,7 @@ class MainActivity : ComponentActivity() {
                 else -> "system"
             }
             vm.setTheme(mode)
-            if (!hasTab && !hasScreen && language == null) return
+            if (!hasTab && !hasScreen && language == null && remoteAddress == null) return
         }
         // 先把二级页面退回壳层，避免上一次调试留下的状态叠在上面
         pendingReset = true
@@ -493,14 +595,31 @@ class MainActivity : ComponentActivity() {
                 return
             }
         }
-        pendingRoute = when (intent?.getStringExtra("screen")) {
-            "perapp" -> PerAppRoute
-            "detail" -> DetailRoute
-            "new" -> NewNetworkRoute
-            "update" -> UpdateRoute
-            "edit" -> vm.appState.value.networks.firstOrNull()?.let { EditRoute(it.id) }
-            "qr" -> vm.appState.value.networks.firstOrNull()?.let { ShareQrRoute(it.id) }
-            else -> null
+        pendingRoute = if (remoteAddress != null) {
+            when (
+                val parsed = RemoteDesktop.parseTarget(
+                    input = remoteAddress,
+                    token = intent.getStringExtra("remoteToken").orEmpty(),
+                )
+            ) {
+                is RemoteDesktopParseResult.Success -> {
+                    pendingRemoteDesktop = parsed.target
+                    null
+                }
+                is RemoteDesktopParseResult.Failure -> RemoteDesktopRoute
+            }
+        } else {
+            when (intent?.getStringExtra("screen")) {
+                "perapp" -> PerAppRoute
+                "detail" -> DetailRoute
+                "new" -> NewNetworkRoute
+                "update" -> UpdateRoute
+                "edit" -> vm.appState.value.networks.firstOrNull()?.let { EditRoute(it.id) }
+                "qr" -> vm.appState.value.networks.firstOrNull()?.let { ShareQrRoute(it.id) }
+                "remote" -> RemoteDesktopRoute
+                "remotehost" -> RemoteDesktopHostRoute
+                else -> null
+            }
         }
 
         // 文档截图用：塞一批假数据，方便拍有内容的界面
@@ -723,6 +842,39 @@ class MainActivity : ComponentActivity() {
         startService(Intent(this, EasyTierVpnService::class.java).setAction(EasyTierVpnService.ACTION_STOP))
     }
 
+    private fun requestScreenShare() {
+        if (EtState.lanScope == null) {
+            EtState.notice(getString(R.string.screen_share_requires_lan))
+            return
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            screenShareNotifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            launchScreenShareConsent()
+        }
+    }
+
+    private fun launchScreenShareConsent() {
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        runCatching {
+            screenShareProjection.launch(manager.createScreenCaptureIntent())
+        }.onFailure {
+            EtState.log("无法打开录屏授权：${it.message}")
+            vm.setScreenShareError(ScreenShareError.CaptureFailed)
+        }
+    }
+
+    private fun openAccessibilitySettings() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }.onFailure {
+            EtState.log("无法打开无障碍设置：${it.message}")
+            EtState.notice(getString(R.string.screen_share_control_unavailable))
+        }
+    }
+
     private fun setLanguage(language: String) {
         val normalized = AppLanguage.normalize(language)
         if (normalized == AppStore.language(this)) return
@@ -735,6 +887,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        ScreenShareService.refreshNotification(this)
         recreate()
     }
 
@@ -868,6 +1021,7 @@ private fun Shell(
     onSelect: (String) -> Unit,
     onShare: (String) -> Unit,
     onOpenService: (ServiceItem) -> Unit,
+    onOpenRemoteDesktop: () -> Unit,
     onRemoveNetwork: (String) -> Unit,
     onScan: () -> Unit,
     onLanguage: (String) -> Unit,
@@ -916,6 +1070,7 @@ private fun Shell(
                     modifier = modifier,
                     services = app.services,
                     serviceStatus = connection.serviceStatus,
+                    onOpenRemoteDesktop = onOpenRemoteDesktop,
                     onOpenService = onOpenService,
                     onAddService = vm::addService,
                     onRemoveService = vm::removeService,

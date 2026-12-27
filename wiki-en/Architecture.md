@@ -34,6 +34,15 @@ BinTier Android is a thin, single-module Kotlin app around the EasyTier mesh ker
 | `PerAppScreen.kt` / `PerAppViewModel.kt` | Per-app proxy selection and cached app list |
 | `Onboarding.kt` | First-run onboarding flow |
 | `QrScreen.kt` | Invite QR generation |
+| `RemoteDesktop.kt` | TailRemote-compatible address/token parsing, same-origin checks, `RemoteLanScope` subnet/node target validation, viewer preferences and init script |
+| `RemoteDesktopScreen.kt` | LAN remote desktop connection form and origin-restricted WebView viewer |
+| `RemoteDesktopHostScreen.kt` | Phone screen-sharing controls, links, viewer count and optional accessibility gate |
+| `RemoteShare.kt` | Share state, one-time code/session auth, request and input validation, capture-size rules |
+| `RemoteShareServer.kt` | Loopback/LAN HTTP server, MJPEG frame hub and gated input endpoint |
+| `RemoteSharePage.kt` | Self-authored viewer page served by the phone endpoint |
+| `RemoteShareNetwork.kt` | Local IPv4 interface discovery for share links |
+| `ScreenShareService.kt` | MediaProjection foreground service, ImageReader/JPEG capture and lifecycle cleanup |
+| `RemoteControlAccessibilityService.kt` | Optional accessibility service that injects gestures, system navigation, and text into the focused input field |
 | `UpdateScreen.kt` / `UpdateViewModel.kt` / `UpdateChecker.kt` | Dual-channel update check, download and install |
 | `EasyTierVpnService.kt` | Connection lifecycle, TUN, reconnect, monitoring, probing |
 | `com/easytier/jni/EasyTierJNI.kt` | JNI declarations for the EasyTier kernel |
@@ -41,6 +50,10 @@ BinTier Android is a thin, single-module Kotlin app around the EasyTier mesh ker
 | `ConfigStore.kt` / `Secure.kt` | Encrypted network storage (`Secure` + `ConfigStore`) and app data (`AppStore`) |
 | `Probe.kt` | TCP reachability probe for the address book |
 | `Theme.kt`, `Components.kt`, `MotionModifiers.kt`, `Previews.kt` | Design tokens, shared composables, motion helpers and previews |
+
+Remote desktop is deliberately split between pure JVM-testable rules and a thin Compose shell. `RemoteDesktopTarget` stores the validated target only in the process-wide `EtState` session; `MainViewModel` opens and closes that session, and `AppStore` persists only frame-rate/data-saver preferences. `EtState.virtualCidr` holds the connected tunnel address (`ip/prefix`) and `EtState.lanScope` builds a `RemoteLanScope` from it plus the session nodes; both the viewer (before opening a session) and the phone share endpoint (when accepting connections and listing links) require that scope, so remote desktop is unavailable when disconnected or in SOCKS5 proxy mode and cannot reach other LANs or public addresses. The viewer injects its quality settings through AndroidX WebKit's document-start script API when available and falls back to injection in `onPageStarted`. WebView navigation is limited to the selected scheme, host and port; cleartext is allowed at application level because a LAN share normally serves its viewer over HTTP.
+
+The controlled-endpoint path is separate from the desktop viewer. `ScreenShareService` owns a `MediaProjection`, a `VirtualDisplay` and an `ImageReader`; only the newest frame is converted to JPEG, with one-second idle caching when nobody is watching and roughly 8 fps while viewers are connected. `RemoteShareServer` exposes the self-authored `RemoteSharePage` HTML, an MJPEG stream, status JSON and input POSTs, and its `allowClient` filter accepts only local/remote addresses inside the EasyTier subnet. A random six-character code is exchanged for an in-memory HttpOnly session cookie. `controlEnabled` defaults to false: input requests are rejected until the Activity has recorded a manual per-share enable and `RemoteControlAccessibilityService.isReady()` is true. The accessibility service declares `canPerformGestures` and `canRetrieveWindowContent`; window content is queried only to locate the currently focused input node for text input and IME Enter, and the service never reads, logs, or uploads text. Input is limited to normalized tap/swipe gestures, Back/Home/Recents, replacing the focused field's text (up to 2048 Unicode code points), and IME Enter on Android 11+. Rotation recreates the capture target, and stop, failure, service destruction, system projection cancellation or losing the EasyTier connection all release the server, display, reader and projection. `MainViewModel` watches `connection` and stops sharing or closes the viewer session when the tunnel is no longer connected.
 
 ## Connection lifecycle
 
@@ -131,6 +144,9 @@ Protobuf JSON may use snake_case or camelCase; the parser accepts both. `uint64`
 | Main/UI | App | Compose rendering, dialogs, user actions |
 | `bintier-tunnel` | Start → stop/restart | Kernel start, TUN setup, watch loop, reconnect |
 | `bintier-probe` | Connected → stop | TCP service probes every 20 s |
+| `bintier-screen-capture` | Screen share active | ImageReader callbacks, frame conversion and JPEG encoding |
+| `bintier-share-accept` | Screen share active | Accepts local HTTP connections |
+| `bintier-share-http-*` | Per HTTP connection | Auth, status, gated input and long-lived MJPEG streams |
 | Address-book probe | Servers tab visible | TCP relay probes every 20 s (Kotlin coroutine on `Dispatchers.IO`) |
 | Update download | User taps download | HTTP download into `cache/updates/` |
 
@@ -145,13 +161,22 @@ Disconnecting interrupts all worker/probe threads, removes the network callback,
 
 The service is declared with `foregroundServiceType="specialUse"` and the subtype “Mesh VPN for user-owned networks”.
 
+## Screen-sharing service
+
+- Channel: `bintier_screen_share`, importance low.
+- ID `1002`, ongoing, no timestamp, single-alert.
+- Body says either “Sharing screen (view only)” or “Sharing screen with remote control enabled”; the action sends `ACTION_STOP`.
+- Declared with `foregroundServiceType="mediaProjection"` and requires system MediaProjection consent on every start. `START_NOT_STICKY` prevents a restarted process from resurrecting an old capture session.
+- `RemoteControlAccessibilityService` is exported only with the system `BIND_ACCESSIBILITY_SERVICE` permission, declares `canRetrieveWindowContent="true"` solely to locate the focused input field for text input, and becomes usable only after the user enables it in system settings.
+
 ## Development hooks
 
 Debug builds accept adb extras on `MainActivity` (useful for layout screenshots):
 
 ```text
 -e tab home|networks|services|servers|settings
--e screen perapp|detail|new|update|edit|qr
+-e screen perapp|detail|new|update|edit|qr|remote|remotehost
+-e remote "http://host:7444/t/ABC123"   # open the desktop viewer directly
 -e action connect|disconnect|restart|recreate|back
 -e theme system|light|dark
 -e language zh|en

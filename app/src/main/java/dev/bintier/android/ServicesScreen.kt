@@ -55,6 +55,7 @@ fun ServicesScreen(
     modifier: Modifier,
     services: List<ServiceItem>,
     serviceStatus: Map<String, Boolean>,
+    onOpenRemoteDesktop: () -> Unit,
     onOpenService: (ServiceItem) -> Unit,
     onAddService: (String, String, String) -> Unit,
     onRemoveService: (String) -> Unit,
@@ -67,6 +68,44 @@ fun ServicesScreen(
         stringResource(R.string.services_title),
         stringResource(R.string.services_subtitle),
     ) {
+        item {
+            CardSurface(
+                Modifier
+                    .pressScale()
+                    .clickable(
+                        onClickLabel = stringResource(R.string.remote_desktop_entry_action),
+                        role = Role.Button,
+                        onClick = onOpenRemoteDesktop,
+                    )
+                    .testTag("remote_desktop_entry"),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconBubble(Icons.Outlined.DesktopWindows, Tints.blue)
+                    Column(
+                        Modifier
+                            .padding(start = 14.dp)
+                            .weight(1f),
+                    ) {
+                        Text(
+                            stringResource(R.string.remote_desktop_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary,
+                        )
+                        Text(
+                            stringResource(R.string.remote_desktop_entry_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = TextSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
         if (services.isEmpty()) {
             item {
                 CardSurface {

@@ -98,6 +98,29 @@ While connected, BinTier probes every saved service with a TCP connect test ever
 
 Tapping a service launches the system handler for its scheme. If no app can handle it, BinTier copies the address to the clipboard and writes a line to the log instead of failing silently.
 
+## Remote desktop
+
+BinTier desktop can share its own desktop on the EasyTier virtual LAN, and the Android app can also share the phone's own screen. Open **Services → Remote desktop** to connect to another device, or choose **Share this phone** to act as the controlled endpoint. Remote desktop is available only while the phone is connected to an EasyTier network: targets must be inside the connected tunnel's IPv4 subnet (or nodes listed in the current session), other subnets, public addresses and arbitrary hostnames are rejected, and the connection is closed when the tunnel drops or reconnects. Enter the desktop's full share link, or enter its address together with the 6-character access code shown on the desktop; an address alone opens the host's passcode prompt instead of connecting automatically.
+
+- Bare addresses default to `http://` on port `7444`; explicit `https://` addresses without a port default to `7443`.
+- Links and short six-character codes use the `/t/<code>` path. Long codes or URLs with another path are passed through the `token` query parameter.
+- The frame-rate cap can be automatic (up to 120 fps), 60, 90 or 120 fps. Data saver fixes streaming at 30 fps and limits the bitrate to roughly 3 Mbps.
+- The viewer runs in an in-app WebView. Top-level navigation is restricted to the selected origin, file/content access and mixed content are disabled, and TLS certificate errors cancel the connection rather than being bypassed.
+- Only the frame-rate and data-saver preferences are persisted. The access code is held in memory, is never written to configuration or logs, and is discarded when the process exits.
+
+### Sharing this phone
+
+Phone sharing starts with Android's own screen-capture consent dialog every time. A foreground service mirrors the display, encodes the newest frame as JPEG, and serves BinTier's own small viewer page over the EasyTier interface only; the HTTP server rejects peers outside the connected tunnel subnet, and sharing stops automatically when the EasyTier connection ends. Links show only the EasyTier virtual address. Ports `7444`–`7453` are tried in order, so another service occupying `7444` does not necessarily block sharing.
+
+- The phone screen is **view-only by default**. The generated page shows a read-only badge and does not send pointer input.
+- Full control is an optional capability that requires two separate user actions: enable **BinTier remote control** in Android accessibility settings, then enable **Allow remote control** for the current sharing session. The control switch is not persisted and turns off when sharing stops.
+- The accessibility service retrieves window content only to locate the currently focused input field; it never reads, records, or uploads text. Remote input is limited to taps, swipes/long-press, Back / Home / Recents, replacing the focused field's text (up to 2048 Unicode code points, empty clears it), and IME Enter on Android 11+.
+- Each sharing session generates a random six-character code. Opening `/t/<code>` sets an HttpOnly, session-only cookie and redirects to `/`; the viewer page contains no code. The code, cookie and session state stay in memory and disappear when sharing stops.
+- A low-importance foreground notification shows whether sharing is read-only or control-enabled and provides a Stop sharing action. Revoking capture or accessibility permission immediately ends the affected capability.
+- Apps or screens marked `FLAG_SECURE` are captured as black. The service never records frames to disk.
+
+Remote desktop and phone sharing are restricted to the EasyTier virtual LAN. Plain HTTP viewer traffic, phone frames and input are not encrypted in transit; use an HTTPS desktop share or a trusted EasyTier network.
+
 ## Servers
 
 The Servers tab is an address book of public relays.

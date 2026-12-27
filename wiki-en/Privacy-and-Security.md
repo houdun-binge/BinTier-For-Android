@@ -15,7 +15,8 @@ Everything is in the app's private storage and is removed on uninstall.
 | Data | Location | Protection |
 | --- | --- | --- |
 | Network configurations and secrets | SharedPreferences `bintier` (`cfg_blob`) | AES-256-GCM, key in Android Keystore |
-| Services / members / server book / per-app settings | SharedPreferences `bintier_app` (`app_data`) | Same Keystore key |
+| Services / members / server book / per-app settings / remote-desktop viewer preferences | SharedPreferences `bintier_app` (`app_data`) | Same Keystore key |
+| Screen-share code, session cookie, links and viewer count | In memory only | Lost when sharing stops or the process exits |
 | Onboarding flag, theme mode, app language | SharedPreferences `bintier_app` | Plain values, no secrets |
 | Downloaded update APK | `cache/updates/` | Plain file, used only for installation |
 | Runtime log | In memory only | Lost when the process exits |
@@ -29,6 +30,10 @@ Encryption details:
 
 The Keystore key is non-exportable. On devices with a hardware-backed Keystore it is protected by the TEE/StrongBox; when hardware backing is unavailable, the platform falls back to a software Keystore. Root access weakens the device's security model in general, and a rooted device should not be treated as a trusted environment for secrets.
 
+Remote-desktop hosts and access codes are not written to `AppStore`, configuration files or logs. The access code lives only in the current process while the connection form or viewer is open and is discarded when the process exits. Only the frame-rate cap and data-saver preference are persisted.
+
+For phone screen sharing, the random six-character code, session cookie, current links and viewer count exist only in memory. The host service never writes captured frames to disk. Opening `/t/<code>` exchanges the code for an HttpOnly, session-only cookie and redirects to `/`; the generated viewer page does not contain the code.
+
 ## Permissions and why they are needed
 
 | Permission | When it is used |
@@ -36,14 +41,24 @@ The Keystore key is non-exportable. On devices with a hardware-backed Keystore i
 | `INTERNET` | Connecting to peers/relays and fetching update metadata |
 | `ACCESS_NETWORK_STATE` | Detecting default-network changes to trigger reconnects |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keeping the mesh connection alive with a visible notification |
+| `FOREGROUND_SERVICE_MEDIA_PROJECTION` | Keeping an explicitly authorized screen-sharing session alive with a visible notification |
 | `POST_NOTIFICATIONS` | Showing the connection status and live rates (Android 13+) |
 | `QUERY_ALL_PACKAGES` | Listing installed apps for the per-app proxy picker |
 | `CAMERA` | QR scanning only; requested by the scanner when used |
 | `REQUEST_INSTALL_PACKAGES` | Launching the system installer after an in-app update download |
+| Accessibility service (optional, not a runtime permission) | Sending touch gestures, system navigation, and text into the focused input field only when enabled manually in system settings and allowed for the current share |
 
 `QUERY_ALL_PACKAGES` is sensitive on Google Play: publishing there would require a declared justification. The app uses it solely to render the per-app selection list; the list never leaves the device.
 
 The VpnService itself requires system consent. Android shows its own VPN authorization dialog on the first connection; BinTier cannot bypass it, and declining simply means no TUN connection is created.
+
+### Screen sharing and remote control
+
+Android requires fresh user consent through its MediaProjection dialog every time phone sharing starts. While active, a foreground notification states whether the session is view-only or has remote control enabled and offers a **Stop sharing** action. Stopping the session or a system cancellation immediately closes the local server, releases the virtual display and image reader, releases MediaProjection and clears the in-memory code and state.
+
+Remote control is off by default and requires two separate user actions: enable BinTier's accessibility service in Android settings, then enable the per-share **Allow remote control** switch. The service declares `canPerformGestures` and `canRetrieveWindowContent`; the latter is used only to locate the currently focused input node so the viewer's text can be written into it. It dispatches taps, swipes/long-presses, Back/Home/Recents, full-text replacement of the focused field (max 2048 Unicode code points, empty clears it), and IME Enter on Android 11+. The service never reads, logs, or uploads field or screen text, does not inspect unrelated apps' UI trees, and cannot unlock hidden controls. Viewer text is sent over the same HTTP session and kept only in memory. Disabling the service or turning the switch off invalidates control immediately, and the switch is never persisted.
+
+The phone endpoint serves BinTier's own page without external scripts or CDNs. It listens only on the EasyTier virtual LAN interface and rejects peers outside the connected tunnel subnet; no public service is used. Content marked `FLAG_SECURE` is captured as black, and screen frames are never recorded to storage.
 
 ## Outbound connections
 
@@ -55,8 +70,11 @@ The app initiates only these connections:
    - `https://api.github.com/repos/houdun-binge/BinTier-For-Android/releases/latest`
 3. **Service probes**: a TCP connect test to each saved service while connected (every 20 s).
 4. **Address-book probes**: a TCP connect test to saved relay URIs while the Servers tab is open (every 20 s).
+5. **Remote desktop viewer**: direct HTTP(S) and WebRTC traffic to the desktop address entered by the user while the viewer is open. The embedded upstream viewer may also fetch its localization files from `https://dl.tailremote.com`; no BinTier account or telemetry data is sent.
 
 There are no other outbound requests. When disconnected, the service probes stop and no worker threads stay resident; the address-book probes still run while the Servers tab is open.
+
+When the phone is the controlled endpoint, it accepts inbound HTTP connections only from peers inside the connected EasyTier virtual LAN and only after a viewer opens the one-time link. It does not initiate any outbound connection for screen sharing, and sharing stops when the EasyTier connection ends.
 
 ## Update integrity
 
@@ -106,3 +124,5 @@ The foreground notification shows the network name and live rates. Android lets 
 - A rooted or compromised device can weaken Keystore guarantees; treat the phone as part of the trust boundary.
 - The current release has no certificate pinning for update checks; HTTPS plus APK signature continuity is the protection.
 - Removing or sharing a network is not a revocation mechanism. To actually revoke access, rotate the network secret (edit the configuration and enter a new secret), then redistribute the new invite.
+- A remote desktop served over plain HTTP is not encrypted on the LAN: screen contents, the access code and input can be observed by a network attacker. Use an HTTPS share or a trusted EasyTier network. WebView certificate errors cancel the connection and are never bypassed.
+- Phone screen sharing also uses plain HTTP. Anyone able to observe the trusted network can read frames or input; the six-character code and HttpOnly session cookie reduce accidental exposure but do not encrypt traffic. Use it only on a trusted EasyTier virtual LAN, and stop sharing when finished.

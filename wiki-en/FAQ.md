@@ -18,7 +18,7 @@ If the kernel starts but never gets an address, the most common causes are a mis
 
 Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (or “app not installed”) when the new APK is signed with a different key than the installed one.
 
-The 1.0.1 release introduced a new signing key, so upgrading from 1.0.0 requires uninstalling the old app first. Upgrading from 1.0.1 to 1.0.2 and later works in place, and local configurations are kept. Uninstalling removes all local configurations and keys; re-import an invite afterwards, or create it again from the desktop instance if you no longer have one.
+The 1.0.1 release introduced a new signing key, so upgrading from 1.0.0 requires uninstalling the old app first. Upgrading from 1.0.1 onward works in place, and local configurations are kept. Uninstalling removes all local configurations and keys; re-import an invite afterwards, or create it again from the desktop instance if you no longer have one.
 
 This is also why the release keystore must be backed up: losing it forces every future update to go through the same uninstall dance.
 

@@ -230,4 +230,25 @@ object AppStore {
         root.put("allowed", a)
         write(ctx, root)
     }
+
+    // ---- 远程桌面查看器偏好：只保存画质设置，不保存地址与访问口令 ----
+    fun remoteDesktopPrefs(ctx: Context): RemoteDesktopPrefs {
+        val o = read(ctx).optJSONObject("remoteDesktopPrefs")
+        return RemoteDesktopPrefs.normalized(
+            fpsCap = o?.optInt("fpsCap", 0) ?: 0,
+            dataSaver = o?.optBoolean("dataSaver", false) ?: false,
+        )
+    }
+
+    fun setRemoteDesktopPrefs(ctx: Context, prefs: RemoteDesktopPrefs) {
+        val normalized = RemoteDesktopPrefs.normalized(prefs.fpsCap, prefs.dataSaver)
+        val root = read(ctx)
+        root.put(
+            "remoteDesktopPrefs",
+            JSONObject()
+                .put("fpsCap", normalized.fpsCap)
+                .put("dataSaver", normalized.dataSaver),
+        )
+        write(ctx, root)
+    }
 }

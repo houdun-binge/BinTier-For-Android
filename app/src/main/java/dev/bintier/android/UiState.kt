@@ -22,6 +22,9 @@ data class AppUiState(
     val logsExpanded: Boolean = false,
     val serverStatus: Map<String, ProbeResult> = emptyMap(),
     val serverProbing: Set<String> = emptySet(),
+    val remoteDesktopPrefs: RemoteDesktopPrefs = RemoteDesktopPrefs(),
+    val remoteDesktopSession: RemoteDesktopSession? = null,
+    val screenShare: ScreenShareState = ScreenShareState(),
 ) {
     val hasConfig: Boolean get() = networks.isNotEmpty()
 }
@@ -37,4 +40,6 @@ data class ConnectionUiState(
     val txHistory: List<Long> = emptyList(),
     val serviceStatus: Map<String, Boolean> = emptyMap(),
     val logs: List<String> = emptyList(),
+    /** 已连接 EasyTier TUN 的 `ip/prefix`；未连接或 SOCKS5 代理模式为空串。 */
+    val virtualCidr: String = "",
 )

@@ -177,7 +177,7 @@ Per-app selection is not part of the TOML. It is stored in `bintier_app` as:
 - `perAppMode`: `"all"` or `"selected"`
 - `allowed`: an array of package names
 
-When the TUN device is built, selected mode calls `addAllowedApplication` for each checked package (skipping BinTier itself); all mode calls `addDisallowedApplication` for BinTier only. Changing the selection requires reconnecting.
+When the TUN device is built, selected mode calls `addAllowedApplication` for each checked package plus BinTier itself; all mode leaves BinTier inside the VPN. Keeping the app itself inside the VPN is what lets the in-app remote desktop viewer and service probes reach the EasyTier subnet — with the default routes (mesh subnet and proxy CIDRs only) its other traffic still uses the system default network. Changing the selection requires reconnecting.
 
 ## Services, members and servers
 

@@ -107,6 +107,7 @@ class EasyTierVpnService : VpnService() {
         running = true
         createChannel()
         startForeground(NOTI_ID, buildNotification(localized(R.string.service_notif_connecting)))
+        EtState.virtualCidr = ""
         EtState.set(ConnState.Connecting, localized(R.string.service_detail_starting_kernel))
         EtState.log("VpnService 启动")
         watchNetworks()
@@ -201,6 +202,7 @@ class EasyTierVpnService : VpnService() {
             val committed = synchronized(sessionLock) {
                 if (!isActive(gen)) return false
                 virtualAddr = "127.0.0.1:$socks5"
+                EtState.virtualCidr = ""
                 EtState.set(ConnState.Connected, "SOCKS5 127.0.0.1:$socks5")
                 EtState.log("代理模式：SOCKS5 监听 $socks5")
                 updateNotification(localized(R.string.service_notif_socks5_proxy, "127.0.0.1:$socks5"))
@@ -222,6 +224,8 @@ class EasyTierVpnService : VpnService() {
         builder.addRoute(networkAddress(ip, plen), plen)
         routes.forEach { (a, p) -> builder.addRoute(a, p) }
         // 分应用代理：选中模式下只把这些 App 的流量接进 TUN。
+        // BinTier 自身必须留在 VPN 内：应用内 WebView（远程桌面）和服务探测与 VPN 同进程，
+        // 若排除自身，它们会绑定到默认网络而绕过 EasyTier 虚拟网段。
         val mode = AppStore.perAppMode(this)
         val allowed = AppStore.allowedApps(this)
         if (mode == "selected" && allowed.isNotEmpty()) {
@@ -230,13 +234,8 @@ class EasyTierVpnService : VpnService() {
                 if (pkg == packageName) return@forEach
                 runCatching { builder.addAllowedApplication(pkg) }.onSuccess { ok += 1 }
             }
+            runCatching { builder.addAllowedApplication(packageName) }
             EtState.log("分应用代理：仅 $ok 个 App 走内网")
-        } else {
-            try {
-                builder.addDisallowedApplication(packageName)
-            } catch (e: Exception) {
-                EtState.log("排除自身失败: ${e.message}")
-            }
         }
 
         val bound = synchronized(sessionLock) {
@@ -258,6 +257,7 @@ class EasyTierVpnService : VpnService() {
         synchronized(sessionLock) {
             if (!isActive(gen)) return false
             virtualAddr = ip
+            EtState.virtualCidr = "$ip/$plen"
             EtState.set(ConnState.Connected, "$ip/$plen")
             EtState.log("已连接 $ip/$plen")
             updateNotification(localized(R.string.service_notif_connected, ip))
@@ -390,6 +390,7 @@ class EasyTierVpnService : VpnService() {
                     if (isActive(gen)) {
                         EtState.nodes = emptyList()
                         EtState.events = emptyList()
+                        EtState.virtualCidr = ""
                         EtState.set(ConnState.Connecting, localized(R.string.service_detail_network_changed_reconnect))
                     }
                 }
@@ -403,6 +404,7 @@ class EasyTierVpnService : VpnService() {
                     EtState.log("内核实例已退出，准备重建")
                     EtState.nodes = emptyList()
                     EtState.events = emptyList()
+                    EtState.virtualCidr = ""
                     EtState.set(ConnState.Connecting, localized(R.string.service_detail_disconnected_reconnect))
                     return
                 }
@@ -658,6 +660,7 @@ class EasyTierVpnService : VpnService() {
     }
 
     private fun fail(msg: String) {
+        EtState.virtualCidr = ""
         EtState.set(ConnState.Failed, msg)
         EtState.log("失败: $msg")
         updateNotification(localized(R.string.service_notif_failed))
@@ -690,6 +693,7 @@ class EasyTierVpnService : VpnService() {
         // 节点与事件属于上一次会话：断开后不能留在详情页里假装还在线。
         EtState.nodes = emptyList()
         EtState.events = emptyList()
+        EtState.virtualCidr = ""
         EtState.serviceStatus = emptyMap()
         runCatching { netCallback?.let { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it) } }
         netCallback = null

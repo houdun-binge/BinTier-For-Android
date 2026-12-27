@@ -53,7 +53,16 @@ English interface screenshots are shown below; Simplified Chinese screenshots ar
 - The instance editor mirrors the desktop fields one-to-one, including five groups of advanced settings: transport, P2P, performance & system, network services, secure mode
 - Server address book: frequently used relays with reachability and latency probes, importable into an instance
 - Service cards: private-LAN addresses opened by type (web page / remote desktop / SSH / shared folder), with online status probed after connecting
+- EasyTier remote desktop: connect to a shared desktop on the same virtual LAN, or share this phone's screen view-only with optional accessibility-powered control
 - Member book: keep track of who you invited, grouped by role
+
+### EasyTier remote desktop
+
+Remote desktop works only while the phone is connected to an EasyTier network, and can reach only devices on the current EasyTier virtual LAN (other subnets, public addresses and hostnames are rejected, except for nodes listed in the current session). Open **Services → Remote desktop**, then enter the address or share link shown by the BinTier desktop sharing panel to view and control that computer inside the app. If you enter only the address, also enter the 6-character access code shown on the desktop; pasting the full share link already includes it. Bare addresses use port `7444` over `http://`, while `https://` defaults to `7443`; short codes use the `/t/` path and long codes use the `token` query parameter. Quality options are auto, 60, 90 and 120 fps, or a 30 fps data-saver mode. BinTier keeps itself inside its own VPN so the in-app viewer and service probes use the EasyTier route.
+
+The same page can act as a controlled endpoint. Choose **Share this phone**, confirm the system screen-capture prompt, and open the one-time link from a browser or another BinTier device on the same EasyTier virtual LAN. Sharing is active only while EasyTier stays connected and stops automatically when the connection ends or the network changes; links show only EasyTier virtual addresses and the HTTP server accepts only peers inside that subnet. Sharing is **view-only by default**. Full control is an opt-in capability: enable BinTier's accessibility service separately in Android settings, then turn on the per-share control switch. The service injects touch gestures, system navigation, and text into the currently focused input field; it retrieves window content only to locate that field and never reads, records, or uploads screen text. Stopping sharing, or revoking either permission, ends the session immediately.
+
+Access codes and screen-share session tokens remain in memory only and are never written to configuration or logs. The remote viewer stays on the target origin, and certificate errors cancel the connection instead of being bypassed. On the phone-sharing side, a random six-character code authenticates an HttpOnly session cookie; the generated viewer page never contains the code.
 
 ### Updates
 
@@ -88,7 +97,7 @@ The app ships in Simplified Chinese and English. Simplified Chinese is the defau
 
 ## Install
 
-1. Download `BinTier-Android-1.0.2.apk`
+1. Download `BinTier-Android-1.0.3.apk`
 2. Allow “Install unknown apps” for the browser or file manager you use
 3. After installing, follow the onboarding to import a network
 
@@ -130,6 +139,7 @@ CI runs on `windows-latest`: it fetches EasyTier at a pinned commit, applies the
 - Background survival depends on vendor power management; set BinTier to “No restrictions” and enable “Always-on VPN”
 - SOCKS5 proxy mode listens on `127.0.0.1` only; applications must support configuring a proxy themselves
 - The kernel version is bundled with the APK; there is no desktop-style “kernel center”
+- Phone screen sharing is view-only unless you separately enable accessibility and the per-share control switch; apps marked `FLAG_SECURE` appear black. Both viewer and phone-sharing HTTP traffic are unencrypted, so use them only on a trusted EasyTier virtual LAN
 
 ## Roadmap
 

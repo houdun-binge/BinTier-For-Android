@@ -34,6 +34,18 @@ data class ShareQrRoute(val netId: String)
 @Serializable
 data object UpdateRoute
 
+/** 远程桌面连接表单；地址与口令留在屏幕内或内存态，不写入路由参数。 */
+@Serializable
+data object RemoteDesktopRoute
+
+/** 远程桌面查看器；会话从 MainViewModel 的进程内状态读取，进程重建后自动退回表单。 */
+@Serializable
+data object RemoteDesktopViewerRoute
+
+/** 本机屏幕共享；状态来自进程内服务，MediaProjection 授权由 MainActivity 发起。 */
+@Serializable
+data object RemoteDesktopHostRoute
+
 /** 二级页面内部取用，避免层层传回调；未在 NavHost 内时为 null（预览/单测安全）。 */
 val LocalNavController = staticCompositionLocalOf<NavController?> { null }
 

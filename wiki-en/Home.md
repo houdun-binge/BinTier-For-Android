@@ -10,7 +10,7 @@ The desktop companion is [BinTier](https://github.com/houdun-binge/bintier). Bot
 
 ![Home screen](images/android-home.png)
 
-**Current version:** v1.0.2 · **Requires:** Android 8.0 (API 26)+, arm64 · **License:** Apache-2.0
+**Current version:** v1.0.3 · **Requires:** Android 8.0 (API 26)+, arm64 · **License:** Apache-2.0
 
 ## Start here
 
@@ -49,7 +49,13 @@ The Simplified Chinese wiki: [简体中文首页](https://github.com/houdun-bing
 - **Mesh implementation**: the EasyTier kernel runs inside the app process; the TUN device is provided by the system `VpnService`. No root.
 - **Traffic scope**: by default only the mesh subnet (for example `10.126.126.x`); everything else keeps using the carrier.
 - **Privacy**: no account, no telemetry. Network configurations and keys are encrypted with the Android Keystore.
-- **Permissions**: VPN consent on the first connection; the installed-app list for per-app proxy; the camera for QR scanning.
+- **Permissions**: VPN consent on the first connection; the installed-app list for per-app proxy; the camera for QR scanning; screen-capture consent for sharing this phone and optional accessibility for remote control.
+
+## What's new in 1.0.3
+
+- **EasyTier remote desktop**: connect to a desktop shared on the current EasyTier virtual LAN, or share this phone's screen view-only with optional accessibility-powered control.
+- **Access codes and links**: paste the desktop's full share link, or enter its address plus the 6-character access code. Codes and session tokens stay in memory only.
+- **VPN routing fix**: BinTier keeps itself inside its own VPN so the in-app WebView viewer and service probes use the EasyTier route instead of the carrier network.
 
 ## What's new in 1.0.2
 

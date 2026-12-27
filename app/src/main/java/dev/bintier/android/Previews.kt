@@ -100,6 +100,53 @@ private fun NetworksScreenPreview() {
     }
 }
 
+@Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "浅色 · 远程桌面")
+@Composable
+private fun RemoteDesktopScreenPreview() {
+    BinTierTheme(darkTheme = false) {
+        RemoteDesktopScreen(
+            modifier = Modifier,
+            prefs = RemoteDesktopPrefs(fpsCap = 60, dataSaver = false),
+            onPrefsChange = {},
+            onConnect = {},
+            onOpenHost = {},
+            lanScope = RemoteDesktop.lanScope(
+                "10.126.126.2/24",
+                listOf("desktop"),
+                listOf("10.126.126.1"),
+            ),
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "浅色 · 屏幕共享")
+@Composable
+private fun RemoteDesktopHostPreview() {
+    BinTierTheme(darkTheme = false) {
+        RemoteDesktopHostScreen(
+            modifier = Modifier,
+            state = ScreenShareState(
+                active = true,
+                port = 7444,
+                token = "ABC234",
+                addresses = listOf(
+                    RemoteShareAddress("tun0", "10.126.126.2"),
+                    RemoteShareAddress("wlan0", "192.168.1.23"),
+                ),
+                accessibilityEnabled = true,
+                viewers = 1,
+            ),
+            lanScope = RemoteDesktop.lanScope("10.126.126.2/24", emptyList(), emptyList()),
+            onStart = {},
+            onStop = {},
+            onSetControl = {},
+            onOpenAccessibility = {},
+            onRefresh = {},
+            onCopyLink = {},
+        )
+    }
+}
+
 @Preview(showBackground = true, widthDp = 390, heightDp = 844, name = "深色 · 详情")
 @Composable
 private fun DetailScreenPreview() {

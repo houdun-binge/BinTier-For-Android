@@ -14,7 +14,7 @@ The desktop side is [BinTier](https://github.com/houdun-binge/bintier). It share
 
 ## Step 0: Install the APK
 
-1. Download `BinTier-Android-1.0.2.apk` from [GitHub Releases](https://github.com/houdun-binge/BinTier-For-Android/releases) or [Gitee Releases](https://gitee.com/Ru_Liu/BinTier-For-Android/releases).
+1. Download `BinTier-Android-1.0.3.apk` from [GitHub Releases](https://github.com/houdun-binge/BinTier-For-Android/releases) or [Gitee Releases](https://gitee.com/Ru_Liu/BinTier-For-Android/releases).
 2. Allow “Install unknown apps” for the browser or file manager you use.
 3. Install and open BinTier.
 

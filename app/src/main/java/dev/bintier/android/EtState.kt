@@ -47,6 +47,11 @@ object EtState {
     var allowedApps by mutableStateOf<Set<String>>(emptySet())
     var nodes by mutableStateOf<List<NodeRow>>(emptyList())
     var events by mutableStateOf<List<String>>(emptyList())
+    /**
+     * 当前 TUN 会话的本机虚拟地址与前缀（如 `10.126.126.2/24`），由 VpnService 写入；
+     * 未连接、等待地址或 SOCKS5 代理模式时为空。远程桌面用它把目标限制在同一虚拟局域网内。
+     */
+    var virtualCidr by mutableStateOf("")
     /** 最近约 3 分钟的速率采样（字节/秒）。 */
     val rxHistory = mutableStateListOf<Long>()
     val txHistory = mutableStateListOf<Long>()
@@ -59,6 +64,23 @@ object EtState {
 
     /** 设置页的运行日志是否展开；首页失败时可直接打开。 */
     var logsExpanded by mutableStateOf(false)
+
+    /** 远程桌面查看器偏好；地址与口令不落盘。 */
+    var remoteDesktopPrefs by mutableStateOf(RemoteDesktopPrefs())
+
+    /** 当前远程桌面会话（仅进程内有效）；离开查看器后立即清空。 */
+    var remoteDesktopSession by mutableStateOf<RemoteDesktopSession?>(null)
+
+    /** 本机屏幕共享（仅进程内有效）；口令与访问地址不写入配置。 */
+    var screenShare by mutableStateOf(ScreenShareState())
+
+    /** 当前已连接隧道的 EasyTier 虚拟局域网；远程桌面与屏幕共享只在它存在时可用。 */
+    val lanScope: RemoteLanScope?
+        get() = if (state == ConnState.Connected) {
+            RemoteDesktop.lanScope(virtualCidr, nodes)
+        } else {
+            null
+        }
 
     /** 一条待展示的 Snackbar。带 action 的撤销提示不能被后来者挤掉。 */
     data class Notice(
